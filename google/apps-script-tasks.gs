@@ -45,7 +45,17 @@ function doPost(e) {
 function doGet() { return resposta({ ok: true, app: 'metas-da-isa-tasks' }); }
 
 function limpa(t) {
-  return { id: t.id, titulo: t.title || '', notas: t.notes || '', status: t.status, prazo: t.due || '', feitaEm: t.completed || '', atualizada: t.updated, apagada: !!t.deleted, oculta: !!t.hidden };
+  return {
+    id: t.id,
+    titulo: t.title || null,
+    notas: t.notes || null,
+    status: t.status,
+    prazo: t.due || null,
+    feitaEm: t.completed || null,
+    atualizada: t.updated,
+    apagada: !!t.deleted,
+    oculta: !!t.hidden
+  };
 }
 function resposta(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
