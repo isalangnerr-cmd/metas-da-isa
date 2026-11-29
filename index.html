@@ -622,6 +622,8 @@ h1,h2{font-weight:700}
 .org-feito b{display:block}
 .org-feito small{display:block;color:var(--muted);font-weight:700}
 .org-feito .btn{margin-top:8px;min-height:34px;padding:6px 12px;font-size:13px;text-decoration:none}
+.gs-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
+.gs-linha .chip{padding:3px 10px;font-size:12px}
 @media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){.pote,.seq,.selo{transform:none}}
 @media (prefers-reduced-motion:reduce){.org-spin,.org-acoes .ouvindo{animation:none}}
@@ -784,6 +786,7 @@ function queueWrite(key, run){
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({metas:state.metas, habitos:state.habitos, tarefas:state.tarefas, livros:state.livros, diario:state.diario, diarioMes:state.diarioMes, geral:state.geral})); }catch(e){} }
 function saveDoc(col, id){
   if(state.mode==='local') return saveLocal();
+  if(col === 'tarefas') gsAgenda();
   queueWrite(col+'/'+id, () => state[col][id] ? db.doc(col+'/'+id).set(clone(state[col][id])) : db.doc(col+'/'+id).delete());
 }
 function watchCol(col){
@@ -900,6 +903,8 @@ function startDb(uidv){
     if(!snap.metadata.fromCache) state.loaded.geral = true; settle(); render();
   }, e => { clearTimeout(timer); state.err = e.code; render(); });
   watchCol('habitos'); watchCol('tarefas'); watchCol('livros'); watchCol('diario'); watchCol('diarioMes');
+  gsAgenda(3000); setInterval(() => gsAgenda(0), 5*60*1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) gsAgenda(800); });
 }
 
 /* ---------- ações ---------- */
@@ -1638,7 +1643,7 @@ function orgAplica(it){
   switch(it.tipo){
     case 'compromisso':
       if(!dataOk(it.data)) return {ok:false, msg:'faltou o dia do compromisso'};
-      return {ok:true, msg:`${fmtD(it.data)}${horaOk(it.hora) ? ' às ' + it.hora : ''} · toca no botão pra salvar na sua agenda`, link: linkAgenda(it)};
+      return agendaCriar(it);
     case 'tarefa': {
       if(!it.titulo.trim()) return {ok:false, msg:'tarefa sem título'};
       const id = uid('t'); state.tarefas[id] = {id, titulo: it.titulo.trim().slice(0,140), area: area || 'eu', data: dataOk(it.data) ? it.data : '', foco:false, feita:false, criadoEm: new Date().toISOString()};
@@ -1680,15 +1685,55 @@ function orgAplica(it){
   }
   return {ok:false, msg:'tipo desconhecido'};
 }
-function orgConfirmar(){
+async function agendaCriar(it){
+  const quando = `${fmtD(it.data)}${horaOk(it.hora) ? ' às ' + it.hora : ''}`;
+  const ev = {titulo: it.titulo, local: it.local || '', descricao: it.descricao || ''};
+  if(horaOk(it.hora)){
+    const ini = new Date(it.data + 'T' + it.hora), fim = horaOk(it.hora_fim) && it.hora_fim > it.hora ? new Date(it.data + 'T' + it.hora_fim) : new Date(ini.getTime() + 60*6e4);
+    ev.inicio = ini.toISOString(); ev.fim = fim.toISOString();
+  } else ev.data = it.data;
+  try{
+    const {data, error} = await sb.functions.invoke('metas-google', {body:{modo:'agenda_criar', evento: ev}});
+    if(error || !data || data.erro) throw (data || error);
+    setTimeout(agFetch, 1500);
+    return {ok:true, msg:`${quando} · salvo na sua agenda do Google ✦`};
+  }catch(e){
+    console.warn('agenda', e);
+    return {ok:true, msg:`${quando} · não consegui salvar sozinha, toca no botão pra salvar na agenda`, link: linkAgenda(it)};
+  }
+}
+async function orgConfirmar(){
   const its = org.res.itens; org.feito = [];
+  org.st = 'lendo'; renderOrg(); const lendo = document.querySelector('.org-lendo p'); if(lendo) lendo.textContent = 'guardando tudo…';
   silencio = true;
-  its.forEach((it, i) => { if(org.sel[i] === false) return;
-    let r; try{ r = orgAplica(it); }catch(e){ console.error(e); r = {ok:false, msg:'deu erro ao salvar'}; }
-    org.feito.push({t: (TIPO_ORG[it.tipo] || '') + ' · ' + (it.titulo || ''), ...r}); });
+  for(let i = 0; i < its.length; i++){ const it = its[i]; if(org.sel[i] === false) continue;
+    let r; try{ r = await orgAplica(it); }catch(e){ console.error(e); r = {ok:false, msg:'deu erro ao salvar'}; }
+    org.feito.push({t: (TIPO_ORG[it.tipo] || '') + ' · ' + (it.titulo || ''), ...r}); }
   silencio = false;
   org.st = 'feito'; render(); renderOrg();
   if(org.feito.some(x => x.ok)){ celebrate(1, false); bump(); }
+}
+
+/* ---------- Google Tasks: sincroniza as tarefas nos dois sentidos (função metas-google) ---------- */
+const gs = {st:'', at:0, erro:'', timer:0, rodando:false, de_novo:false};
+function gsAgenda(ms = 2500){ clearTimeout(gs.timer); gs.timer = setTimeout(gsRodar, ms); }
+async function gsRodar(){
+  if(!sb || state.mode !== 'db') return;
+  if(gs.rodando){ gs.de_novo = true; return; }
+  gs.rodando = true; gs.st = 'rodando';
+  try{
+    const {data, error} = await sb.functions.invoke('metas-google', {body:{modo:'sync'}});
+    if(error || !data || !data.ok) throw (data || error);
+    gs.st = 'ok'; gs.at = Date.now(); gs.erro = '';
+    const feitas = (data.mudancas || []).filter(m => m.startsWith('feita no google')).length;
+    if(feitas) toast(`${feitas} tarefa${feitas>1?'s':''} riscada${feitas>1?'s':''} pelo Google Tasks ✦`);
+  }catch(e){ console.warn('google tasks', e); gs.st = 'erro'; gs.erro = (e && (e.detalhe || e.erro || e.message)) || 'erro'; }
+  finally{ gs.rodando = false; if(ui.tab === 'rotina') render(); if(gs.de_novo){ gs.de_novo = false; gsAgenda(500); } }
+}
+function vGsStatus(){
+  const quando = gs.at ? (Date.now() - gs.at < 6e4 ? 'agora há pouco' : `às ${hm(new Date(gs.at))}`) : '';
+  const txt = gs.st === 'rodando' ? 'sincronizando com o Google Tasks…' : gs.st === 'erro' ? 'não consegui falar com o Google Tasks agora' : gs.st === 'ok' ? `sincronizado com o Google Tasks ${quando}` : 'ligado ao Google Tasks';
+  return `<p class="hint gs-linha"><span>🔄 ${txt}</span>${gs.st !== 'rodando' ? '<button class="chip" data-act="gsAgora">sincronizar</button>' : ''}</p>`;
 }
 document.addEventListener('input', e => {
   const t = e.target;
@@ -1837,6 +1882,7 @@ function vDiaADia(){
     <form class="form-row addf" data-form="hab"><input class="field" id="hf-t" maxlength="80" placeholder="novo hábito, ex: alongar 5 min"><select class="field" id="hf-a" aria-label="Área do hábito">${areaOpts('saude')}</select><select class="field" id="hf-m" aria-label="Quantas vezes por semana">${[7,6,5,4,3,2,1].map(n=>`<option value="${n}">${n===7?'todo dia':n+'x por semana'}</option>`).join('')}</select><button class="btn" type="submit">+ hábito</button></form>
   </section>
   <section><div class="sec-h"><div><h2>tarefas</h2><p class="hint">a ★ coloca a tarefa no foco, e ela aparece na tela "hoje". tarefa feita vale +1, a de foco vale +2.</p></div><span class="hint num">${pend.length} pra fazer</span></div>
+    ${vGsStatus()}
     <form class="form-row addf" data-form="tar" style="margin:0 0 10px"><input class="field" id="tf-t" maxlength="140" placeholder="nova tarefa, ex: pagar a escola"><select class="field" id="tf-a" aria-label="Área da tarefa">${areaOpts('eu')}</select><input class="field" type="date" id="tf-d" aria-label="Data (opcional)"><button class="btn" type="submit">+ tarefa</button></form>
     ${pend.length ? `<ul class="steps">${pend.map(tarRow).join('')}</ul>` : `<div class="empty"><b>lista zerada</b>que mulher 💃</div>`}
     ${feitas.length ? `<div style="margin-top:12px"><button class="chip" data-act="verFeitas" aria-expanded="${!!ui.feitas}">${ui.feitas?'esconder as feitas':`ver as ${feitas.length} feitas`}</button></div>${ui.feitas ? `<ul class="steps" style="margin-top:8px">${feitas.slice(0,60).map(tarRow).join('')}</ul>` : ''}` : ''}
@@ -2145,6 +2191,7 @@ document.addEventListener('click', e => {
     case 'orgVoltar': org.st = 'novo'; renderOrg(); break;
     case 'orgConfirmar': orgConfirmar(); break;
     case 'orgNovo': org = orgVazio(); renderOrg(); break;
+    case 'gsAgora': gsAgenda(0); gs.st = 'rodando'; render(); break;
     case 'liDia': liDia(b.dataset.d); break;
     case 'metaLeit': setMetaLeit(b.dataset.n); break;
     case 'maisPassos': ui.maisPassos = !ui.maisPassos; render(); break;
