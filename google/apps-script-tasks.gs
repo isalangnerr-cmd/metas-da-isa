@@ -1,4 +1,4 @@
-// Metas da Isa ↔ Google Tasks
+// Metas da Isa ↔ Google Tasks e Google Agenda
 // Este script roda dentro da sua conta Google e deixa o app Metas da Isa ler e escrever
 // nas suas tarefas do Google Tasks. Só responde a quem souber a SENHA abaixo.
 // Como instalar: veja as instruções que o Claude mandou (script.google.com → novo projeto →
@@ -35,6 +35,10 @@ function doPost(e) {
       case 'apagar':
         Tasks.Tasks.remove(lista, b.id);
         return resposta({ ok: true });
+      case 'agenda_criar':
+        return resposta({ evento: criarEvento(b.evento || {}) });
+      case 'agenda_listar':
+        return resposta({ eventos: listarEventos(b.ini, b.fim) });
     }
     return resposta({ erro: 'acao' });
   } catch (err) {
@@ -60,4 +64,29 @@ function limpa(t) {
 function resposta(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // Rode esta função uma vez pelo editor (botão ▶ Executar) só para o Google pedir a autorização.
-function autorizar() { Tasks.Tasklists.list({ maxResults: 1 }); }
+// Google Agenda (agenda principal da conta)
+function criarEvento(ev) {
+  const cal = CalendarApp.getDefaultCalendar();
+  const op = {};
+  if (ev.local) op.location = ev.local;
+  if (ev.descricao) op.description = ev.descricao;
+  let e;
+  if (ev.inicio) e = cal.createEvent(ev.titulo, new Date(ev.inicio), new Date(ev.fim || ev.inicio), op);
+  else e = cal.createAllDayEvent(ev.titulo, new Date(ev.data + 'T12:00:00'), op);
+  return { id: e.getId(), titulo: e.getTitle() };
+}
+function listarEventos(ini, fim) {
+  const cal = CalendarApp.getDefaultCalendar();
+  return cal.getEvents(new Date(ini), new Date(fim)).map(e => ({
+    id: e.getId(),
+    titulo: e.getTitle(),
+    inicio: e.getStartTime().toISOString(),
+    fim: e.getEndTime().toISOString(),
+    diaInteiro: e.isAllDayEvent()
+  }));
+}
+
+function autorizar() {
+  Tasks.Tasklists.list({ maxResults: 1 });
+  CalendarApp.getDefaultCalendar().getName();
+}
