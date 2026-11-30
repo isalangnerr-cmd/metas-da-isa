@@ -5,3 +5,15 @@ App pessoal de metas, rotina e leituras. Os dados ficam no Supabase, protegidos 
 ## Roda do Tempo
 
 App da família (código em [`roda-do-tempo/`](roda-do-tempo/), versão publicada em `roda/`). Veja o [README do Roda do Tempo](roda-do-tempo/README.md).
+
+## Direct da Isa
+
+Painel das automações do direct da @uptoisa.achadinhos (pasta [`direct/`](direct/), publicado em `/direct/`):
+quem comenta a palavra no post recebe o link na DM e uma resposta pública, e os posts de Instagram e TikTok
+são programados no mesmo lugar.
+
+- Quem conversa com o Instagram e o TikTok é a [Zernio](https://zernio.com). O painel fala com ela pela função
+  [`supabase/direct-zernio.ts`](supabase/direct-zernio.ts) (projeto uptoisa, `verify_jwt` desligado, login conferido dentro da função).
+- A chave da Zernio é colada uma vez no próprio painel e fica guardada na tabela `config` (`zernio_api_key`), que só a chave de servidor lê.
+- Só entram os usuários listados em `config.direct_usuarios` (ids separados por vírgula).
+- O login é o mesmo do Metas da Isa.

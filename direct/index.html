@@ -1,0 +1,931 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Direct da Isa</title>
+<meta name="theme-color" content="#2E0F17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Direct da Isa">
+<link rel="icon" type="image/png" href="../icone-192.png">
+<link rel="apple-touch-icon" href="../icone-180.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Direct da Isa: painel das automações do direct e dos posts programados da @uptoisa.achadinhos.
+   Mesma identidade do Metas da Isa (vinho, cereja e creme, Fredoka + Nunito).
+   Celular: uma coluna com as abas embaixo. Computador: menu na lateral. */
+:root{
+  --bg:#2E0F17; --surface:#451A25; --surface2:#5A2432; --ink:#FFF4EC; --muted:#EBC6CC; --line:#6B2E3D;
+  --cereja:#FF4D6A; --creme:#FFE8C7; --creme-ink:#5A2A10; --ok:#A8E6C1; --erro:#FFB199;
+  --on-accent:#2E0F17; --shadow:0 4px 0 rgba(0,0,0,.28);
+  --display:"Fredoka","Baloo 2",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:20px; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  display:flex;flex-direction:column;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;line-height:1.2}
+h1{font-size:26px} h2{font-size:20px} h3{font-size:16px}
+p{margin:0}
+a{color:var(--creme)}
+button,input,select,textarea{font:inherit;color:inherit}
+img,video{max-width:100%}
+
+/* ----- estrutura ----- */
+.topo{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:2px solid var(--line)}
+.marca{display:flex;align-items:center;gap:10px;min-width:0}
+.marca b{font-family:var(--display);font-size:18px;font-weight:600;white-space:nowrap}
+.marca small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.selo{flex:none;width:34px;height:34px;border-radius:12px;background:var(--cereja);color:var(--on-accent);display:grid;place-items:center;
+  font-family:var(--display);font-weight:700;border:2px solid #fff;box-shadow:var(--shadow)}
+.topo .conta{margin-left:auto}
+.conta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);min-width:0}
+.conta img,.conta .sem-foto{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:var(--surface2)}
+.conta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rola{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.tela{max-width:860px;margin:0 auto;padding:18px 16px 28px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.abas{display:flex;border-top:2px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.abas button{flex:1;background:none;border:0;padding:9px 2px 8px;display:grid;justify-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.abas button svg{width:22px;height:22px}
+.abas button[aria-current="page"]{color:var(--cereja)}
+.lado{display:none}
+body[data-modo="fora"] .abas, body[data-modo="fora"] .topo .conta{display:none}
+
+@media (min-width:900px){
+  body{flex-direction:row}
+  .topo,.abas{display:none}
+  .lado{display:flex;flex-direction:column;gap:6px;width:240px;flex:none;padding:20px 14px;border-right:2px solid var(--line);overflow-y:auto}
+  .lado .marca{padding:0 6px 14px}
+  .lado nav{display:grid;gap:4px}
+  .lado nav button{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:14px;padding:10px 12px;color:var(--muted);font-weight:700;cursor:pointer;text-align:left}
+  .lado nav button svg{width:20px;height:20px;flex:none}
+  .lado nav button:hover{background:var(--surface)}
+  .lado nav button[aria-current="page"]{background:var(--surface2);color:var(--ink)}
+  .lado .conta{margin-top:auto;padding:12px;border:2px solid var(--line);border-radius:16px}
+  body[data-modo="fora"] .lado nav, body[data-modo="fora"] .lado .conta{display:none}
+  .tela{padding:28px 28px 40px}
+}
+
+/* ----- peças ----- */
+.cab{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cab > div{flex:1 1 220px;min-width:0}
+.cab p{color:var(--muted);margin-top:4px}
+.cartao{background:var(--surface);border:2px solid var(--line);border-radius:var(--r);padding:14px}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:2px solid var(--line);background:var(--surface2);
+  padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;min-height:38px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.bt:hover{border-color:var(--muted)}
+.bt.forte{background:var(--cereja);border-color:#fff;color:var(--on-accent);box-shadow:var(--shadow)}
+.bt.forte:hover{filter:brightness(1.06)}
+.bt.leve{background:none}
+.bt.perigo{color:var(--erro)}
+.bt[disabled]{opacity:.55;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.chip.creme{background:var(--creme);color:var(--creme-ink)}
+.chip.ok{background:var(--ok);color:#12351F}
+.chip.erro{background:var(--erro);color:#4A1408}
+.chip.palavra{text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.vazio{text-align:center;color:var(--muted);padding:26px 14px;border:2px dashed var(--line);border-radius:var(--r)}
+.vazio b{display:block;font-family:var(--display);font-size:17px;color:var(--ink);margin-bottom:4px}
+.vazio .bt{margin-top:12px}
+.nota{background:var(--surface2);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.nota.erro{background:#5c241c;color:var(--erro)}
+.gira{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--cereja);border-radius:50%;animation:gira .8s linear infinite;margin:30px auto}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gira{animation-duration:2.4s}}
+
+/* chave liga/desliga */
+.liga{position:relative;width:46px;height:28px;flex:none}
+.liga input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.liga i{position:absolute;inset:0;border-radius:999px;background:var(--line);transition:background .15s;pointer-events:none}
+.liga i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.liga input:checked + i{background:var(--cereja)}
+.liga input:checked + i::after{transform:translateX(18px)}
+.liga input:focus-visible + i{outline:2px solid var(--creme);outline-offset:2px}
+
+/* automação */
+.auto{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:start}
+.mini{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--surface2);display:grid;place-items:center;color:var(--muted);font-size:22px;overflow:hidden}
+.auto h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.auto .chips{margin-top:6px}
+.nums{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--muted)}
+.nums b{color:var(--ink);font-family:var(--display);font-weight:600}
+.acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+
+/* posts programados */
+.subabas{display:flex;flex-wrap:wrap;gap:6px}
+.subabas button{flex:none;border-radius:999px;border:2px solid var(--line);background:none;padding:6px 12px;font-weight:800;font-size:13px;color:var(--muted);cursor:pointer}
+.subabas button[aria-pressed="true"]{background:var(--cereja);border-color:#fff;color:var(--on-accent)}
+.subabas button span{opacity:.75;margin-left:4px}
+.dia{font-family:var(--display);font-weight:600;margin-top:6px}
+.dia small{font-family:var(--body);color:var(--muted);font-weight:700;margin-left:6px}
+.post{display:grid;grid-template-columns:auto 56px 1fr;gap:12px;align-items:start}
+.post .hora{font-family:var(--display);font-weight:600;font-size:17px;min-width:48px}
+.post .txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.post .chips{margin-top:6px}
+.post .falha{margin-top:6px;font-size:13px;color:var(--erro)}
+
+/* resultados */
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.num{background:var(--surface);border:2px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.num b{display:block;font-family:var(--display);font-size:26px;font-weight:600;line-height:1.1}
+.num span{font-size:13px;color:var(--muted)}
+.linha{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.linha:first-child{border-top:0}
+.linha .cresce{flex:1;min-width:0}
+.linha .cresce b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linha small{color:var(--muted)}
+.linha .dir{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}
+.linha .dir b{color:var(--ink);font-family:var(--display);font-weight:600;font-size:16px}
+
+/* formulários */
+.campo{display:grid;gap:6px}
+.campo > span, legend{font-weight:800;font-size:13px}
+.campo small, fieldset small{color:var(--muted);font-size:12px}
+input[type=text],input[type=url],input[type=email],input[type=password],input[type=datetime-local],select,textarea{
+  width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;color:var(--ink)}
+textarea{min-height:92px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,.bt:focus-visible,button:focus-visible{outline:2px solid var(--creme);outline-offset:2px}
+fieldset{border:2px solid var(--line);border-radius:16px;padding:12px;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+legend{padding:0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;border-radius:999px;border:2px solid var(--line);padding:7px 13px;font-weight:800;font-size:13px;color:var(--muted)}
+.seg input:checked + span{background:var(--creme);border-color:#fff;color:var(--creme-ink)}
+.seg input:focus-visible + span{outline:2px solid var(--creme);outline-offset:2px}
+.marcar{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.marcar input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--cereja);flex:none}
+.escolhido{display:flex;gap:10px;align-items:center}
+.escolhido .cresce{flex:1;min-width:0}
+.escolhido .cresce span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--muted)}
+.grade-posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:300px;overflow-y:auto}
+.grade-posts button{aspect-ratio:1;border-radius:12px;border:2px solid var(--line);padding:0;overflow:hidden;background:var(--surface2);cursor:pointer;color:var(--muted);font-size:11px}
+.grade-posts button img{width:100%;height:100%;object-fit:cover;display:block}
+.grade-posts button[aria-pressed="true"]{border-color:var(--cereja);box-shadow:0 0 0 2px var(--cereja)}
+.barra{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--cereja);width:0}
+.conta-letras{justify-self:end;font-size:12px;color:var(--muted)}
+.conta-letras.passou{color:var(--erro)}
+
+/* folha (formulário por cima da tela) */
+.folha{position:fixed;inset:0;background:rgba(15,4,8,.72);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.folha-cx{background:var(--surface);width:100%;max-width:640px;max-height:94dvh;display:flex;flex-direction:column;border-radius:24px 24px 0 0;border:2px solid var(--line);border-bottom:0}
+.folha-cx header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:2px solid var(--line)}
+.folha-cx header h2{flex:1}
+.folha-corpo{padding:16px;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;-webkit-overflow-scrolling:touch}
+.folha-cx footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:2px solid var(--line)}
+@media (min-width:700px){.folha{align-items:center;padding:24px}.folha-cx{border-radius:24px;border-bottom:2px solid var(--line);max-height:88vh}}
+
+.aviso{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--creme);color:var(--creme-ink);
+  font-weight:800;padding:10px 16px;border-radius:999px;box-shadow:var(--shadow);z-index:30;max-width:calc(100% - 32px);text-align:center}
+.aviso.erro{background:var(--erro);color:#4A1408}
+ol.passos{margin:0;padding-left:20px;display:grid;gap:8px}
+.entrar{max-width:420px;margin:6vh auto 0;display:grid;gap:12px}
+</style></head>
+<body data-modo="fora">
+
+<aside class="lado">
+  <div class="marca"><div class="selo">D</div><div><b>Direct da Isa</b><small>automações do direct</small></div></div>
+  <nav id="menu-lado"></nav>
+  <div class="conta" id="conta-lado"></div>
+</aside>
+
+<header class="topo">
+  <div class="marca"><div class="selo">D</div><div><b>Direct da Isa</b></div></div>
+  <div class="conta" id="conta-topo"></div>
+</header>
+
+<div class="rola"><main class="tela" id="tela"><div class="gira"></div></main></div>
+
+<nav class="abas" id="menu-baixo" aria-label="Seções"></nav>
+
+<div class="folha" id="folha" hidden><div class="folha-cx" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
+  <header><h2 id="folha-titulo"></h2><button class="bt leve" data-a="fechar" aria-label="Fechar">✕</button></header>
+  <div class="folha-corpo" id="folha-corpo"></div>
+  <footer id="folha-pe"></footer>
+</div></div>
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<script>
+'use strict';
+// ====================== ligação com o servidor ======================
+const SB_URL = 'https://oojnqitywbasfxuispiw.supabase.co', SB_KEY = 'sb_publishable_BuWlm09MZg6kgfcoqhpBpQ_OMkEsxGX';
+const FN = SB_URL + '/functions/v1/direct-zernio';
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}) : null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link = u => /^https?:\/\//i.test(u || '') ? esc(u) : '';
+const num = v => (Number(v) || 0).toLocaleString('pt-BR');
+const curto = (s, n = 90) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+// E = tudo que a tela sabe no momento
+const E = { aba:'automacoes', ig:null, tt:null, contas:[], autos:null, postsIg:null, cursorIg:null, posts:null, subaba:'scheduled',
+            limiteIg:null, analises:null, mes:0, form:null, privTt:null };
+
+async function fn(corpo){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) throw {tipo:'login'};
+  let r;
+  try{
+    r = await fetch(FN, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:'Bearer ' + session.access_token}, body:JSON.stringify(corpo)});
+  }catch(_){ throw {tipo:'rede'}; }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw {tipo:j.erro || 'interno', status:r.status};
+  return j;
+}
+// z = um pedido pra Zernio, passando pela nossa função
+async function z(metodo, caminho, query, corpo){
+  const j = await fn({acao:'api', metodo, caminho, query, corpo});
+  if(j.status >= 400){
+    const d = j.dados || {};
+    throw {tipo:'zernio', status:j.status, msg:d.error || d.message || '', codigo:d.code || ''};
+  }
+  return j.dados || {};
+}
+function explica(e){
+  if(!e || typeof e !== 'object') return 'Algo deu errado. Tenta de novo.';
+  switch(e.tipo){
+    case 'login': return 'Seu login expirou. Entre de novo.';
+    case 'rede': return 'Sem conexão com o servidor. Confere a internet e tenta de novo.';
+    case 'sem_acesso': return 'Esta conta não tem acesso ao painel.';
+    case 'sem_chave': return 'A chave da Zernio ainda não foi guardada.';
+    case 'chave_invalida': return 'Essa chave não parece certa. Copie de novo na Zernio.';
+    case 'chave_recusada': return 'A Zernio recusou essa chave. Copie de novo, sem espaços.';
+    case 'zernio_fora': return 'A Zernio não respondeu agora. Tenta de novo em um minuto.';
+    case 'upload': return 'O envio do arquivo falhou. Tenta de novo ou cole um link do vídeo.';
+    case 'zernio':
+      if(e.status === 401) return 'A Zernio recusou a chave guardada. Troque a chave em Ajustes.';
+      if(e.codigo === 'TOKEN_EXPIRED' || e.codigo === 'ACCOUNT_DISCONNECTED') return 'A conta desconectou da Zernio. Abra a Zernio e conecte de novo.';
+      if(e.status === 402) return 'A Zernio pediu pagamento para isso' + (e.msg ? ': ' + e.msg : '.');
+      if(e.status === 409) return 'Já existe uma automação no ar pra esse post' + (e.msg ? ' (' + e.msg + ')' : '') + '.';
+      if(e.status === 429) return 'Muitos pedidos seguidos. Espera um minutinho.';
+      return e.msg ? 'A Zernio respondeu: ' + e.msg : 'A Zernio recusou o pedido (' + e.status + ').';
+    default: return 'Algo deu errado no servidor. Tenta de novo.';
+  }
+}
+let tAviso;
+function aviso(msg, erro){
+  const a = $('#aviso'); a.textContent = msg; a.className = 'aviso' + (erro ? ' erro' : ''); a.hidden = false;
+  clearTimeout(tAviso); tAviso = setTimeout(() => a.hidden = true, erro ? 6000 : 2600);
+}
+const falhou = e => { console.error(e); aviso(explica(e), true); };
+
+// ====================== menus ======================
+const ICONE = {
+  automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 12h.01M12 12h.01M15 12h.01"/></svg>',
+  posts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  resultados:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
+  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>'
+};
+const ABAS = [['automacoes','Automações'],['posts','Posts'],['resultados','Resultados'],['ajustes','Ajustes']];
+function pintarMenus(){
+  const bts = ABAS.map(([id, nome]) => `<button data-a="aba" data-id="${id}" ${E.aba === id ? 'aria-current="page"' : ''}>${ICONE[id]}<span>${nome}</span></button>`).join('');
+  $('#menu-lado').innerHTML = bts; $('#menu-baixo').innerHTML = bts;
+  const c = E.ig ? `${E.ig.profilePicture ? `<img src="${link(E.ig.profilePicture)}" alt="">` : '<span class="sem-foto"></span>'}<span>@${esc(E.ig.username || E.ig.displayName || 'instagram')}</span>` : '';
+  $('#conta-lado').innerHTML = c; $('#conta-topo').innerHTML = c;
+}
+
+// ====================== entrada ======================
+function telaLogin(msg){
+  document.body.dataset.modo = 'fora';
+  $('#tela').innerHTML = `<form class="entrar cartao" data-f="login">
+    <h1>Entrar</h1><p style="color:var(--muted)">Use o mesmo login do Metas da Isa.</p>
+    <label class="campo"><span>E-mail</span><input type="email" id="l-email" autocomplete="username" required></label>
+    <label class="campo"><span>Senha</span><input type="password" id="l-senha" autocomplete="current-password" required></label>
+    ${msg ? `<div class="nota erro">${esc(msg)}</div>` : ''}
+    <button class="bt forte" type="submit">Entrar</button></form>`;
+}
+function telaConectar(msg, trocando){
+  document.body.dataset.modo = 'fora'; E.trocando = !!trocando;
+  $('#tela').innerHTML = `<div class="cab"><div><h1>${trocando ? 'Trocar a chave' : 'Ligar o painel na Zernio'}</h1>
+    <p>A Zernio é o serviço que conversa com o Instagram e o TikTok por você. O painel só precisa da chave dela, uma vez.</p></div></div>
+    <div class="cartao"><ol class="passos">
+      <li>Crie sua conta em <a href="https://zernio.com" target="_blank" rel="noopener">zernio.com</a>.</li>
+      <li>Lá dentro, conecte o Instagram <b>@uptoisa.achadinhos</b> (precisa ser conta profissional) e, se quiser, o TikTok.</li>
+      <li>Ainda na Zernio, abra a parte de <b>API Keys</b>, crie uma chave e copie.</li>
+      <li>Cole a chave aqui embaixo.</li>
+    </ol></div>
+    <form class="cartao" data-f="chave" style="display:grid;gap:12px">
+      <label class="campo"><span>Chave da Zernio</span><input type="password" id="c-chave" autocomplete="off" placeholder="sk_..." required>
+      <small>Ela fica guardada no servidor. O painel nunca mostra a chave de volta.</small></label>
+      ${msg ? `<div class="nota erro">${esc(msg)}</div>` : ''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt forte" type="submit">Guardar a chave</button>
+      ${trocando ? '<button class="bt" type="button" data-a="aba" data-id="ajustes">Voltar</button>' : '<button class="bt leve" type="button" data-a="sair">Sair</button>'}</div>
+    </form>`;
+}
+function telaAviso(titulo, texto){
+  document.body.dataset.modo = 'fora';
+  $('#tela').innerHTML = `<div class="vazio"><b>${esc(titulo)}</b>${esc(texto)}<br><button class="bt" data-a="recarregar">Tentar de novo</button> <button class="bt leve" data-a="sair">Sair</button></div>`;
+}
+
+let abrindo = false;
+async function iniciar(){
+  if(abrindo) return; abrindo = true;
+  try{ await abrir(); } finally{ abrindo = false; }
+}
+async function abrir(){
+  if(!sb){ telaAviso('Não consegui carregar o painel', 'Confere a internet e abre de novo.'); return; }
+  $('#tela').innerHTML = '<div class="gira"></div>';
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session){ telaLogin(); return; }
+  let st;
+  try{ st = await fn({acao:'status'}); }
+  catch(e){
+    if(e.tipo === 'login'){ telaLogin(); return; }
+    telaAviso(e.tipo === 'sem_acesso' ? 'Sem acesso' : 'Não deu pra abrir', explica(e)); return;
+  }
+  if(!st.chave){ telaConectar(); return; }
+  if(!st.valida){ telaConectar(st.status === 401 || st.status === 403 ? 'A Zernio recusou a chave guardada. Cole uma chave nova.' : 'A Zernio não respondeu agora. Tenta de novo em um minuto, ou cole a chave outra vez.'); return; }
+  try{
+    const r = await z('GET', '/v1/accounts');
+    E.contas = (r.accounts || []).filter(c => c.platform === 'instagram' || c.platform === 'tiktok');
+    const ativa = c => c.isActive !== false;
+    E.ig = E.contas.find(c => c.platform === 'instagram' && ativa(c)) || null;
+    E.tt = E.contas.find(c => c.platform === 'tiktok' && ativa(c)) || null;
+  }catch(e){ telaAviso('Não deu pra abrir', explica(e)); return; }
+  document.body.dataset.modo = 'dentro';
+  irPara(E.aba);
+}
+const idPerfil = c => c && (typeof c.profileId === 'object' && c.profileId ? c.profileId._id : c.profileId);
+
+function irPara(aba){
+  E.aba = aba; document.body.dataset.modo = 'dentro'; pintarMenus();
+  ({automacoes:verAutomacoes, posts:verPosts, resultados:verResultados, ajustes:verAjustes})[aba]();
+  document.querySelector('.rola').scrollTop = 0;
+}
+const carregando = (titulo, sub) => { $('#tela').innerHTML = `<div class="cab"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div><div class="gira"></div>`; };
+const semIg = () => `<div class="vazio"><b>Falta conectar o Instagram</b>Abra a Zernio, conecte a @uptoisa.achadinhos e volte aqui.<br>
+  <a class="bt" href="https://zernio.com" target="_blank" rel="noopener">Abrir a Zernio</a> <button class="bt leve" data-a="recarregar">Já conectei</button></div>`;
+
+// ====================== automações ======================
+async function buscarPostsIg(mais){
+  if(!E.ig) { E.postsIg = []; return; }
+  const r = await z('GET', `/v1/accounts/${E.ig._id}/posts`, mais && E.cursorIg ? {cursor:E.cursorIg} : null);
+  E.postsIg = (mais && E.postsIg ? E.postsIg : []).concat(r.posts || []);
+  E.cursorIg = (r.pagination && r.pagination.nextCursor) || null;
+}
+const fotoDoPost = id => { const p = (E.postsIg || []).find(x => x.id === id); return p ? p.picture : ''; };
+const quemRecebe = a => a.audience && a.audience.tapToUnlock ? 'toque' : (a.audience && a.audience.followerStatus === 'follower' ? 'seguidores' : 'todos');
+
+async function verAutomacoes(recarregar){
+  if(!E.ig){ $('#tela').innerHTML = `<div class="cab"><div><h1>Minhas automações</h1></div></div>${semIg()}`; return; }
+  if(!E.autos || recarregar){
+    carregando('Minhas automações');
+    try{
+      const [a] = await Promise.all([z('GET', '/v1/comment-automations'), E.postsIg ? null : buscarPostsIg().catch(() => { E.postsIg = []; })]);
+      E.autos = a.automations || [];
+    }catch(e){ if(E.aba === 'automacoes') $('#tela').innerHTML = `<div class="cab"><div><h1>Minhas automações</h1></div></div><div class="nota erro">${esc(explica(e))}</div><button class="bt" data-a="atualizar">Tentar de novo</button>`; return; }
+  }
+  if(E.aba !== 'automacoes') return;
+  const noAr = E.autos.filter(a => a.isActive).length;
+  const lista = E.autos.map(a => {
+    const foto = fotoDoPost(a.platformPostId), q = quemRecebe(a), s = a.stats || {};
+    const palavras = (a.keywords || []);
+    return `<article class="cartao auto">
+      ${foto ? `<img class="mini" src="${link(foto)}" alt="" loading="lazy">` : `<div class="mini" aria-hidden="true">💬</div>`}
+      <div style="min-width:0">
+        <h3>${esc(a.name || 'Automação')} <span class="chip ${a.isActive ? 'ok' : ''}">${a.isActive ? 'no ar' : 'pausada'}</span></h3>
+        <div class="chips">
+          <span class="chip creme">${a.platformPostId ? 'um post' : (a.postId ? 'post programado' : 'qualquer post')}</span>
+          ${palavras.length ? palavras.slice(0, 4).map(p => `<span class="chip palavra">${esc(p)}</span>`).join('') : '<span class="chip">qualquer comentário</span>'}
+          ${q === 'seguidores' ? '<span class="chip">só seguidores</span>' : q === 'toque' ? '<span class="chip">toque para liberar</span>' : ''}
+        </div>
+        <div class="nums"><span><b>${num(s.triggered)}</b> disparos</span><span><b>${num(s.dmsSent)}</b> DMs enviadas</span><span><b>${num(s.linkClicks)}</b> cliques</span></div>
+      </div>
+      <label class="liga" title="${a.isActive ? 'Pausar' : 'Colocar no ar'}"><input type="checkbox" data-m="ligar" data-id="${esc(a.id)}" ${a.isActive ? 'checked' : ''} aria-label="${a.isActive ? 'No ar. Toque para pausar' : 'Pausada. Toque para colocar no ar'}"><i></i></label>
+      <div class="acoes"><button class="bt" data-a="historico" data-id="${esc(a.id)}">Histórico</button><button class="bt" data-a="editar-auto" data-id="${esc(a.id)}">Editar</button><button class="bt leve perigo" data-a="apagar-auto" data-id="${esc(a.id)}">Apagar</button></div>
+    </article>`;
+  }).join('');
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Minhas automações</h1>
+      <p>${E.autos.length ? `${E.autos.length} ${E.autos.length === 1 ? 'automação' : 'automações'}, ${noAr} no ar. Quem comenta a palavra recebe o link na DM.` : 'Quem comenta a palavra no post recebe o link na DM, na hora.'}</p></div>
+      <button class="bt forte" data-a="nova-auto">+ Nova automação</button></div>
+    ${lista || `<div class="vazio"><b>Nenhuma automação ainda</b>Escolha um post, uma palavra e a mensagem que vai pro direct.<br><button class="bt forte" data-a="nova-auto">Criar a primeira</button></div>`}
+    ${E.autos.length ? '<button class="bt leve" data-a="atualizar" style="justify-self:start">Atualizar números</button>' : ''}`;
+}
+
+const PORTAO = {
+  seguidores:{message:'Oi! Pra liberar o link, me segue lá no perfil e toca no botão aqui embaixo 💌', buttonLabel:'Já sigo ✅',
+              notFollowingMessage:'Ainda não te achei entre os seguidores 🥺 Me segue e toca de novo no botão que eu libero na hora!'},
+  toque:{message:'Oi! Toca no botão aqui embaixo que eu te mando o link 💌', buttonLabel:'Quero o link'}
+};
+function abrirFormAuto(a, vinculo){
+  // vinculo: {modo:'post'|'qualquer', platformPostId, postId, titulo, foto}
+  const v = vinculo || (a ? {modo:(a.platformPostId || a.postId) ? 'post' : 'qualquer', platformPostId:a.platformPostId || '', postId:a.postId || '', titulo:a.postTitle || '', foto:fotoDoPost(a.platformPostId)}
+                          : {modo:'post', platformPostId:'', postId:'', titulo:'', foto:''});
+  E.form = {tipo:'auto', id:a ? a.id : null, v};
+  const q = a ? quemRecebe(a) : 'todos', g = (a && a.followGate) || {}, bt = a && a.buttons && a.buttons[0];
+  const pubs = a ? [a.commentReply].concat(a.commentReplyVariations || []).filter(Boolean).join('\n') : 'Te mandei no direct 💌';
+  const modo = a ? (a.matchMode || 'contains') : 'word';
+  abrirFolha(a ? 'Editar automação' : 'Nova automação', `
+    <fieldset><legend>Onde vale</legend>
+      <div class="seg"><label><input type="radio" name="f-onde" value="post" ${v.modo === 'post' ? 'checked' : ''}><span>Em um post</span></label>
+        <label><input type="radio" name="f-onde" value="qualquer" ${v.modo === 'qualquer' ? 'checked' : ''}><span>Em qualquer post</span></label></div>
+      <div id="f-post"></div>
+    </fieldset>
+    <label class="campo"><span>Palavra-chave</span><input type="text" id="f-palavras" value="${esc(a ? (a.keywords || []).join(', ') : '')}" placeholder="QUERO" autocapitalize="characters">
+      <small>Mais de uma? Separe com vírgula. Maiúscula e minúscula tanto faz.</small></label>
+    <label class="campo"><span>Quando dispara</span><select id="f-modo">
+      <option value="word" ${modo === 'word' ? 'selected' : ''}>A palavra aparece solta no comentário (recomendado)</option>
+      <option value="contains" ${modo === 'contains' ? 'selected' : ''}>A palavra aparece em qualquer parte, até dentro de outra</option>
+      <option value="exact" ${modo === 'exact' ? 'selected' : ''}>O comentário é só a palavra, mais nada</option></select></label>
+    <label class="marcar" id="f-erros-cx"><input type="checkbox" id="f-erros" ${!a || a.typoTolerance ? 'checked' : ''}><span>Aceitar errinhos de digitação (ex: "qero")</span></label>
+    <label class="campo"><span>Mensagem no direct</span><textarea id="f-dm" placeholder="Oi! Aqui está o link que você pediu 💕">${esc(a ? a.dmMessage || '' : '')}</textarea>
+      <span class="conta-letras" id="f-dm-n"></span></label>
+    <fieldset><legend>Botão com o link (opcional)</legend>
+      <label class="campo"><span>Texto do botão</span><input type="text" id="f-bt" maxlength="20" value="${esc(bt ? bt.title : '')}" placeholder="Ver o achadinho"></label>
+      <label class="campo"><span>Link</span><input type="url" id="f-url" value="${esc(bt ? bt.url || '' : '')}" placeholder="https://..." inputmode="url"></label>
+      <small>Os cliques no botão são contados. Sem botão, você pode colar o link direto na mensagem.</small>
+    </fieldset>
+    <label class="campo"><span>Resposta pública no comentário (opcional)</span><textarea id="f-pub" style="min-height:70px">${esc(pubs)}</textarea>
+      <small>Uma por linha. Com mais de uma linha, cada comentário recebe uma delas sorteada.</small></label>
+    <fieldset><legend>Quem recebe</legend>
+      <div class="seg">
+        <label><input type="radio" name="f-quem" value="todos" ${q === 'todos' ? 'checked' : ''}><span>Todo mundo</span></label>
+        <label><input type="radio" name="f-quem" value="seguidores" ${q === 'seguidores' ? 'checked' : ''}><span>Só seguidores</span></label>
+        <label><input type="radio" name="f-quem" value="toque" ${q === 'toque' ? 'checked' : ''}><span>Toque para liberar</span></label></div>
+      <div id="f-portao" style="display:grid;gap:10px"
+        data-msg="${esc(g.message || '')}" data-bt="${esc(g.buttonLabel || '')}" data-nao="${esc(g.notFollowingMessage || '')}"></div>
+    </fieldset>
+    <label class="marcar"><input type="checkbox" id="f-dms" ${a && a.alsoMatchInDms ? 'checked' : ''}><span>Responder também quem mandar a palavra por mensagem no direct</span></label>
+    <label class="marcar"><input type="checkbox" id="f-ativa" ${!a || a.isActive ? 'checked' : ''}><span>Deixar no ar assim que salvar</span></label>
+    <div class="nota erro" id="f-erro" hidden></div>`,
+    `<button class="bt" data-a="fechar">Cancelar</button><button class="bt forte" data-a="salvar-auto">${a ? 'Salvar' : 'Criar automação'}</button>`);
+  pintarOnde(); pintarPortao(true); contarDm(); pintarErros();
+}
+const marcado = nome => (document.querySelector(`input[name="${nome}"]:checked`) || {}).value;
+function pintarErros(){ const cx = $('#f-erros-cx'); if(cx) cx.hidden = $('#f-modo').value !== 'word'; }
+function contarDm(){
+  const t = $('#f-dm'), n = $('#f-dm-n'); if(!t) return;
+  const max = $('#f-bt').value.trim() ? 640 : 1000;
+  n.textContent = `${t.value.length} de ${max}`; n.classList.toggle('passou', t.value.length > max);
+}
+function pintarOnde(){
+  const cx = $('#f-post'); if(!cx) return;
+  const v = E.form.v; v.modo = marcado('f-onde') || 'post';
+  if(v.modo === 'qualquer'){ cx.innerHTML = '<small>Vale para comentários em qualquer post do perfil.</small>'; return; }
+  if(v.postId && !v.platformPostId){
+    cx.innerHTML = `<div class="escolhido"><div class="mini" aria-hidden="true">🗓️</div><div class="cresce"><b>Post programado</b><span>${esc(v.titulo || 'A automação liga sozinha quando o post for publicado.')}</span></div></div>`; return;
+  }
+  if(v.platformPostId && !v.trocando){
+    cx.innerHTML = `<div class="escolhido">${v.foto ? `<img class="mini" src="${link(v.foto)}" alt="">` : '<div class="mini" aria-hidden="true">🖼️</div>'}
+      <div class="cresce"><b>Post escolhido</b><span>${esc(v.titulo || 'sem legenda')}</span></div><button class="bt" data-a="trocar-post">Trocar</button></div>`; return;
+  }
+  if(!E.postsIg){ cx.innerHTML = '<div class="gira"></div>'; buscarPostsIg().catch(() => { E.postsIg = E.postsIg || []; }).then(pintarOnde); return; }
+  if(!E.postsIg.length){ cx.innerHTML = '<small>Não achei posts nessa conta ainda. Você pode usar "Em qualquer post".</small>'; return; }
+  cx.innerHTML = `<small>Toque no post que vai receber a automação.</small><div class="grade-posts">${E.postsIg.map(p =>
+      `<button type="button" data-a="escolher-post" data-id="${esc(p.id)}" aria-pressed="${p.id === v.platformPostId}" title="${esc(curto(p.message, 60))}">${p.picture ? `<img src="${link(p.picture)}" alt="${esc(curto(p.message, 40) || 'post')}" loading="lazy">` : esc(curto(p.message, 30) || 'post')}</button>`).join('')}</div>
+    ${E.cursorIg ? '<button class="bt leve" data-a="mais-posts" style="justify-self:start">Ver mais antigos</button>' : ''}`;
+}
+function pintarPortao(primeira){
+  const cx = $('#f-portao'); if(!cx) return;
+  const q = marcado('f-quem') || 'todos';
+  if(q === 'todos'){ cx.innerHTML = '<small>Todo mundo que comentar a palavra recebe a mensagem.</small>'; return; }
+  const p = PORTAO[q], usa = primeira && cx.dataset.msg; // ao editar, mantém os textos guardados
+  cx.innerHTML = `<small>${q === 'seguidores'
+      ? 'O Instagram só informa se a pessoa te segue depois que ela te manda mensagem. Por isso vai primeiro um recado com um botão. Quando ela toca, o link sai (ou vai o aviso pra seguir).'
+      : 'Vai primeiro um recado com um botão, e o link só sai quando a pessoa toca nele. O toque abre a conversa com ela.'}</small>
+    <label class="campo"><span>Recado com o botão</span><textarea id="f-g-msg" style="min-height:70px">${esc(usa ? cx.dataset.msg : p.message)}</textarea></label>
+    <label class="campo"><span>Texto do botão</span><input type="text" id="f-g-bt" maxlength="20" value="${esc(usa && cx.dataset.bt ? cx.dataset.bt : p.buttonLabel)}"></label>
+    ${q === 'seguidores' ? `<label class="campo"><span>Se a pessoa ainda não segue</span><textarea id="f-g-nao" style="min-height:70px">${esc(usa && cx.dataset.nao ? cx.dataset.nao : p.notFollowingMessage)}</textarea></label>` : ''}`;
+}
+function erroForm(msg){ const e = $('#f-erro'); e.textContent = msg; e.hidden = false; e.scrollIntoView({block:'nearest'}); }
+
+async function salvarAuto(bt){
+  const f = E.form, v = f.v;
+  const palavras = $('#f-palavras').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+  const dm = $('#f-dm').value.trim(), btTxt = $('#f-bt').value.trim(), url = $('#f-url').value.trim();
+  const pubs = $('#f-pub').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const q = marcado('f-quem') || 'todos', modo = $('#f-modo').value;
+  if(v.modo === 'post' && !v.platformPostId && !v.postId) return erroForm('Escolha o post, ou marque "Em qualquer post".');
+  if(!palavras.length) return erroForm('Escreva pelo menos uma palavra-chave.');
+  if(!dm) return erroForm('Escreva a mensagem que vai pro direct.');
+  if(btTxt && !/^https:\/\/\S+\.\S+/i.test(url)) return erroForm('O link do botão precisa começar com https://');
+  if(!btTxt && url) return erroForm('Faltou o texto do botão.');
+  if(dm.length > (btTxt ? 640 : 1000)) return erroForm(`A mensagem passou do limite de ${btTxt ? 640 : 1000} letras.`);
+  const c = {
+    name:'Comentário: ' + palavras[0].toUpperCase(), keywords:palavras, matchMode:modo, typoTolerance:modo === 'word' && $('#f-erros').checked,
+    dmMessage:dm, linkTracking:true, alsoMatchInDms:$('#f-dms').checked, isActive:$('#f-ativa').checked
+  };
+  if(btTxt) c.buttons = [{type:'url', title:btTxt, url}]; else if(f.id) c.buttons = [];
+  if(pubs.length){ c.commentReply = pubs[0]; c.commentReplyVariations = pubs.slice(1, 6); }
+  else if(f.id){ c.commentReply = ''; c.commentReplyVariations = []; }
+  if(q === 'todos'){ if(f.id) c.audience = {followerStatus:'any'}; }
+  else{
+    c.audience = q === 'toque' ? {tapToUnlock:true} : {followerStatus:'follower', whenUnknown:'verify'};
+    c.followGate = {message:$('#f-g-msg').value.trim(), buttonLabel:$('#f-g-bt').value.trim()};
+    if(q === 'seguidores') c.followGate.notFollowingMessage = $('#f-g-nao').value.trim();
+  }
+  const noPost = v.modo === 'post';
+  if(f.id){ // os três andam juntos: mandar um troca todos
+    c.platformPostId = noPost && v.platformPostId ? v.platformPostId : null;
+    c.postId = noPost && !v.platformPostId && v.postId ? v.postId : null;
+    c.postTitle = noPost ? (v.titulo || null) : null;
+  }else{
+    c.profileId = idPerfil(E.ig); c.accountId = E.ig._id;
+    if(noPost){ if(v.platformPostId) c.platformPostId = v.platformPostId; else c.postId = v.postId; if(v.titulo) c.postTitle = v.titulo; }
+  }
+  bt.disabled = true;
+  try{
+    if(f.id) await z('PATCH', `/v1/comment-automations/${f.id}`, null, c); else await z('POST', '/v1/comment-automations', null, c);
+    fecharFolha(); aviso(f.id ? 'Automação salva' : 'Automação criada'); E.aba = 'automacoes'; pintarMenus(); verAutomacoes(true);
+  }catch(e){ bt.disabled = false; erroForm(explica(e)); }
+}
+
+const TXT_STATUS = {sent:['enviada','ok'], failed:['falhou','erro'], skipped:['pulada',''], gated:['esperando o toque','creme'], pending:['na fila','']};
+async function verHistorico(id){
+  const a = (E.autos || []).find(x => x.id === id);
+  abrirFolha('Histórico' + (a ? ': ' + (a.keywords || []).join(', ').toUpperCase() : ''), '<div class="gira"></div>', '<button class="bt" data-a="fechar">Fechar</button>');
+  try{
+    const r = await z('GET', `/v1/comment-automations/${id}/logs`, {limit:50});
+    const logs = r.logs || [];
+    $('#folha-corpo').innerHTML = logs.length ? `<div>${logs.map(l => {
+      const [txt, cor] = TXT_STATUS[l.status] || [l.status || '', ''];
+      return `<div class="linha"><div class="cresce"><b>${l.commenterUsername ? '@' + esc(l.commenterUsername) : esc(l.commenterName || 'alguém')}</b>
+        <small>${esc(curto(l.commentText, 70))}${l.error && l.status !== 'sent' ? ' · ' + esc(curto(l.error, 80)) : ''}</small></div>
+        <div class="dir"><span class="chip ${cor}">${esc(txt)}</span>${l.clickCount ? ' <span class="chip creme">clicou</span>' : ''}<br>${esc(dataCurta(l.createdAt))}</div></div>`;
+    }).join('')}</div>${r.pagination && r.pagination.hasMore ? '<small style="color:var(--muted)">Mostrando os 50 mais recentes.</small>' : ''}`
+    : '<div class="vazio"><b>Nada por aqui ainda</b>Quando alguém comentar a palavra, aparece nesta lista.</div>';
+  }catch(e){ $('#folha-corpo').innerHTML = `<div class="nota erro">${esc(explica(e))}</div>`; }
+}
+
+// ====================== posts programados ======================
+const SUB = [['scheduled','Programados'],['draft','Rascunhos'],['published','Publicados'],['failed','Com erro']];
+const REDE = {instagram:'Instagram', tiktok:'TikTok'};
+const fuso = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'; }catch(_){ return 'America/Sao_Paulo'; } };
+const d2 = n => String(n).padStart(2, '0');
+const paraCampo = d => `${d.getFullYear()}-${d2(d.getMonth() + 1)}-${d2(d.getDate())}T${d2(d.getHours())}:${d2(d.getMinutes())}`;
+const diaChave = d => `${d.getFullYear()}-${d2(d.getMonth() + 1)}-${d2(d.getDate())}`;
+function nomeDia(d){
+  const hoje = new Date(), dif = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 86400000);
+  const rel = dif === 0 ? 'hoje' : dif === 1 ? 'amanhã' : dif === -1 ? 'ontem' : '';
+  return {nome:d.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'}), rel};
+}
+function dataCurta(iso){ if(!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'}) + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); }
+const alvo = (p, rede) => (p.platforms || []).find(x => x.platform === rede);
+
+async function verPosts(recarregar){
+  if(!E.ig && !E.tt){ $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1></div></div>${semIg()}`; return; }
+  const sub = 'Instagram e TikTok num lugar só. A Zernio publica sozinha na hora marcada, mesmo com o celular desligado.';
+  if(!E.posts || recarregar){
+    carregando('Programar posts', sub);
+    try{
+      const pega = (status, ordem) => z('GET', '/v1/posts', {status, limit:30, sortBy:ordem});
+      const [s, d, p, f, pa, lim] = await Promise.all([pega('scheduled', 'scheduled-asc'), pega('draft', 'created-desc'), pega('published', 'scheduled-desc'),
+        pega('failed', 'scheduled-desc'), pega('partial', 'scheduled-desc'),
+        E.ig ? z('GET', `/v1/accounts/${E.ig._id}/instagram/publishing-limit`).catch(() => null) : null]);
+      const total = r => (r.pagination && r.pagination.total) || (r.posts || []).length;
+      E.posts = {scheduled:s.posts || [], draft:d.posts || [], published:p.posts || [], failed:(f.posts || []).concat(pa.posts || []),
+                 n:{scheduled:total(s), draft:total(d), published:total(p), failed:total(f) + total(pa)}};
+      E.limiteIg = lim;
+    }catch(e){ if(E.aba === 'posts') $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1></div></div><div class="nota erro">${esc(explica(e))}</div><button class="bt" data-a="atualizar">Tentar de novo</button>`; return; }
+  }
+  if(E.aba !== 'posts') return;
+  const lista = E.posts[E.subaba] || [];
+  let ultimoDia = '', html = '';
+  for(const p of lista){
+    const quando = p.scheduledFor ? new Date(p.scheduledFor) : null, ok = quando && !isNaN(quando);
+    if(E.subaba !== 'draft' && ok && diaChave(quando) !== ultimoDia){
+      ultimoDia = diaChave(quando); const nd = nomeDia(quando);
+      html += `<div class="dia">${esc(nd.nome)}${nd.rel ? `<small>${nd.rel}</small>` : ''}</div>`;
+    }
+    const m = (p.mediaItems || [])[0], ig = alvo(p, 'instagram');
+    const mini = miniatura(m);
+    const redes = (p.platforms || []).map(x => {
+      const st = x.status === 'published' ? ['publicado','ok'] : x.status === 'failed' ? ['erro','erro'] : p.status === 'draft' ? ['rascunho',''] : ['programado','creme'];
+      const txt = `${REDE[x.platform] || esc(x.platform)} · ${st[0]}`;
+      return link(x.platformPostUrl) ? `<a class="chip ${st[1]}" href="${link(x.platformPostUrl)}" target="_blank" rel="noopener">${txt} ↗</a>` : `<span class="chip ${st[1]}">${txt}</span>`;
+    }).join('');
+    const falhas = (p.platforms || []).filter(x => x.status === 'failed' && x.errorMessage).map(x => `${REDE[x.platform] || x.platform}: ${x.errorMessage}`);
+    const aberto = p.status === 'scheduled' || p.status === 'draft';
+    html += `<article class="cartao post">
+      <div class="hora">${ok && E.subaba !== 'draft' ? quando.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '—'}</div>${mini}
+      <div style="min-width:0"><div class="txt">${esc(p.content || 'Sem legenda')}</div><div class="chips">${redes}</div>
+        ${falhas.length ? `<div class="falha">${esc(curto(falhas.join(' · '), 220))}</div>` : ''}</div>
+      <div class="acoes">
+        ${ig && (aberto || ig.platformPostId) ? `<button class="bt forte" data-a="auto-do-post" data-id="${esc(p._id)}">+ Automação</button>` : ''}
+        ${aberto ? `<button class="bt" data-a="editar-post" data-id="${esc(p._id)}">Editar</button>` : ''}
+        ${E.subaba === 'failed' ? `<button class="bt" data-a="tentar-post" data-id="${esc(p._id)}">Tentar de novo</button>` : ''}
+        <button class="bt" data-a="duplicar-post" data-id="${esc(p._id)}">Duplicar</button>
+        ${aberto ? `<button class="bt leve perigo" data-a="cancelar-post" data-id="${esc(p._id)}">${p.status === 'draft' ? 'Apagar' : 'Cancelar'}</button>` : ''}
+      </div></article>`;
+  }
+  const L = E.limiteIg, vazios = {scheduled:'Nenhum post programado', draft:'Nenhum rascunho', published:'Nada publicado por aqui ainda', failed:'Nenhum post com erro'};
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1><p>${sub}</p></div><button class="bt forte" data-a="novo-post">+ Novo post</button></div>
+    <div class="subabas">${SUB.map(([id, nome]) => `<button data-a="subaba" data-id="${id}" aria-pressed="${E.subaba === id}">${nome}<span>${num(E.posts.n[id])}</span></button>`).join('')}</div>
+    ${L && L.quotaTotal ? `<div class="chips"><span class="chip">@${esc(E.ig.username || 'instagram')}: ${num(L.quotaUsage)} de ${num(L.quotaTotal)} posts nas últimas 24h</span></div>` : ''}
+    ${html || `<div class="vazio"><b>${vazios[E.subaba]}</b>${E.subaba === 'scheduled' ? 'Suba um vídeo, escolha legenda e horário, e ele sai sozinho.<br><button class="bt forte" data-a="novo-post">Programar um post</button>' : ''}</div>`}`;
+}
+const EH_VIDEO = /\.(mp4|mov|m4v|webm)(\?|$)/i, EH_IMG = /\.(jpe?g|png|webp|gif)(\?|$)/i;
+// miniatura de um arquivo do post: imagem, 1º quadro do vídeo, ou um marcador quando não dá pra saber
+function miniatura(m){
+  if(!m || !link(m.url)) return '<div class="mini" aria-hidden="true">📝</div>';
+  if(link(m.thumbnail)) return `<img class="mini" src="${link(m.thumbnail)}" alt="" loading="lazy">`;
+  if(m.type === 'video' || EH_VIDEO.test(m.url)) return `<video class="mini" src="${link(m.url)}#t=0.1" muted playsinline preload="metadata"></video>`;
+  if(m.type === 'image' || m.type === 'gif' || EH_IMG.test(m.url)) return `<img class="mini" src="${link(m.url)}" alt="" loading="lazy">`;
+  return '<div class="mini" aria-hidden="true">🎬</div>';
+}
+const acharPost = id => { for(const k of ['scheduled','draft','published','failed']){ const p = ((E.posts || {})[k] || []).find(x => x._id === id); if(p) return p; } return null; };
+
+const PRIV = {PUBLIC_TO_EVERYONE:'Todo mundo', MUTUAL_FOLLOW_FRIENDS:'Amigos', FOLLOWER_OF_CREATOR:'Seguidores', SELF_ONLY:'Só eu'};
+function abrirFormPost(p, copia){
+  // p = post existente (editar ou duplicar); copia = true quando é duplicar
+  const editando = p && !copia;
+  const m = p && (p.mediaItems || [])[0];
+  E.form = {tipo:'post', id:editando ? p._id : null, midia:m && link(m.url) ? {url:m.url, type:m.type} : null, subindo:false};
+  const tIg = p ? alvo(p, 'instagram') : null, tTt = p ? alvo(p, 'tiktok') : null;
+  const dIg = (tIg && tIg.platformSpecificData) || {}, dTt = (tTt && tTt.platformSpecificData) || {};
+  let quando = p && p.scheduledFor && editando ? new Date(p.scheduledFor) : null;
+  if(!quando || isNaN(quando) || quando < new Date()){ quando = new Date(); quando.setDate(quando.getDate() + 1); quando.setHours(10, 0, 0, 0); }
+  const rascunho = editando && p.status === 'draft';
+  abrirFolha(editando ? 'Editar post' : 'Novo post', `
+    <fieldset><legend>Vídeo ou imagem</legend>
+      <div id="p-midia"></div>
+    </fieldset>
+    <label class="campo"><span>Legenda</span><textarea id="p-legenda" style="min-height:120px" placeholder="Escreva a legenda com as hashtags">${esc(p ? p.content || '' : '')}</textarea></label>
+    <fieldset><legend>Onde publicar</legend>
+      ${E.ig ? `<label class="marcar"><input type="checkbox" id="p-ig" ${!p || tIg ? 'checked' : ''}><span>Instagram <small>@${esc(E.ig.username || '')}</small></span></label>` : '<small>Instagram não conectado na Zernio.</small>'}
+      ${E.tt ? `<label class="marcar"><input type="checkbox" id="p-tt" ${!p || tTt ? 'checked' : ''}><span>TikTok <small>@${esc(E.tt.username || '')}</small></span></label>` : '<small>TikTok não conectado na Zernio. Conecte lá para publicar nos dois juntos.</small>'}
+    </fieldset>
+    ${E.ig ? `<label class="campo" id="p-ig-cx"><span>Primeiro comentário no Instagram (opcional)</span><input type="text" id="p-pc" value="${esc(dIg.firstComment || '')}" placeholder="Comenta QUERO que eu te mando o link 💌"></label>` : ''}
+    ${E.tt ? `<fieldset id="p-tt-cx"><legend>TikTok</legend>
+      <label class="campo"><span>Quem pode ver</span><select id="p-priv" data-atual="${esc(dTt.privacyLevel || dTt.privacy_level || '')}"><option value="PUBLIC_TO_EVERYONE">Todo mundo</option></select></label>
+      <label class="marcar"><input type="checkbox" id="p-coment" ${dTt.allowComment === false ? '' : 'checked'}><span>Permitir comentários</span></label>
+      <label class="marcar"><input type="checkbox" id="p-dueto" ${dTt.allowDuet === false ? '' : 'checked'}><span>Permitir dueto</span></label>
+      <label class="marcar"><input type="checkbox" id="p-costura" ${dTt.allowStitch === false ? '' : 'checked'}><span>Permitir costura</span></label>
+      <small>Ao programar, você confirma que revisou o conteúdo e autoriza a publicação no TikTok.</small></fieldset>` : ''}
+    <fieldset><legend>Quando</legend>
+      <div class="seg">
+        <label><input type="radio" name="p-quando" value="programar" ${rascunho ? '' : 'checked'}><span>Programar</span></label>
+        <label><input type="radio" name="p-quando" value="agora"><span>Publicar agora</span></label>
+        <label><input type="radio" name="p-quando" value="rascunho" ${rascunho ? 'checked' : ''}><span>Rascunho</span></label></div>
+      <label class="campo" id="p-data-cx"><span>Dia e hora</span><input type="datetime-local" id="p-data" value="${paraCampo(quando)}"></label>
+    </fieldset>
+    <div class="nota erro" id="f-erro" hidden></div>`,
+    `<button class="bt" data-a="fechar">Cancelar</button><button class="bt forte" data-a="salvar-post" id="p-salvar">Programar</button>`);
+  pintarMidia(); pintarQuando(); pintarRedes(); carregarPrivTt();
+}
+function pintarMidia(){
+  const cx = $('#p-midia'); if(!cx) return; const f = E.form;
+  if(f.subindo){ cx.innerHTML = `<small id="p-sub-txt">Enviando o arquivo…</small><div class="barra"><i id="p-sub-barra"></i></div>`; return; }
+  if(f.midia){
+    const video = f.midia.type === 'video' || EH_VIDEO.test(f.midia.url);
+    cx.innerHTML = `<div class="escolhido">${miniatura(f.midia)}
+      <div class="cresce"><b>${video ? 'Vídeo pronto' : 'Arquivo pronto'}</b><span>${esc(f.midia.nome || curto(f.midia.url, 60))}</span></div><button class="bt" data-a="tirar-midia">Trocar</button></div>`; return;
+  }
+  cx.innerHTML = `<label class="bt forte" style="justify-self:start">Escolher do aparelho<input type="file" id="p-arquivo" accept="video/*,image/*" hidden></label>
+    <label class="campo"><span>ou cole um link</span><input type="url" id="p-link" placeholder="https://drive.google.com/..." inputmode="url">
+    <small>Serve link do Google Drive compartilhado com "qualquer pessoa com o link".</small></label>`;
+}
+function pintarQuando(){
+  const q = marcado('p-quando'); if(!q) return;
+  $('#p-data-cx').hidden = q !== 'programar';
+  $('#p-salvar').textContent = q === 'agora' ? 'Publicar agora' : q === 'rascunho' ? 'Salvar rascunho' : (E.form.id ? 'Salvar' : 'Programar');
+}
+function pintarRedes(){
+  const ig = $('#p-ig'), tt = $('#p-tt');
+  if($('#p-ig-cx')) $('#p-ig-cx').hidden = !(ig && ig.checked);
+  if($('#p-tt-cx')) $('#p-tt-cx').hidden = !(tt && tt.checked);
+}
+async function carregarPrivTt(){
+  const s = $('#p-priv'); if(!s || !E.tt) return;
+  if(!E.privTt){
+    try{ const r = await z('GET', `/v1/accounts/${E.tt._id}/tiktok/creator-info`); E.privTt = (r.privacyLevels || []).map(x => x.value).filter(Boolean); }catch(_){ E.privTt = []; }
+    if(!E.privTt.length) E.privTt = Object.keys(PRIV);
+  }
+  const s2 = $('#p-priv'); if(!s2) return;
+  const atual = s2.dataset.atual && E.privTt.includes(s2.dataset.atual) ? s2.dataset.atual : (E.privTt.includes('PUBLIC_TO_EVERYONE') ? 'PUBLIC_TO_EVERYONE' : E.privTt[0]);
+  s2.innerHTML = E.privTt.map(v => `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(PRIV[v] || v)}</option>`).join('');
+}
+const TIPOS_OK = ['image/jpeg','image/jpg','image/png','image/webp','image/gif','video/mp4','video/mpeg','video/quicktime','video/avi','video/x-msvideo','video/webm','video/x-m4v'];
+async function subirArquivo(arq){
+  const f = E.form;
+  let tipo = arq.type;
+  if(!tipo){ const ext = (arq.name.split('.').pop() || '').toLowerCase(); tipo = ({mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp'})[ext] || ''; }
+  if(!TIPOS_OK.includes(tipo)){ aviso('Esse tipo de arquivo não é aceito. Use vídeo MP4 ou MOV, ou imagem JPG ou PNG.', true); return; }
+  f.subindo = true; pintarMidia();
+  try{
+    const pre = await z('POST', '/v1/media/presign', null, {filename:arq.name, contentType:tipo, size:arq.size});
+    if(!pre.uploadUrl || !pre.publicUrl) throw {tipo:'upload'};
+    await new Promise((ok, erro) => {
+      const x = new XMLHttpRequest(); x.open('PUT', pre.uploadUrl); x.setRequestHeader('Content-Type', tipo);
+      x.upload.onprogress = ev => { if(!ev.lengthComputable) return; const pc = Math.round(ev.loaded / ev.total * 100);
+        const b = $('#p-sub-barra'), t = $('#p-sub-txt'); if(b) b.style.width = pc + '%'; if(t) t.textContent = `Enviando o arquivo… ${pc}%`; };
+      x.onload = () => x.status < 300 ? ok() : erro({tipo:'upload', status:x.status});
+      x.onerror = () => erro({tipo:'upload'}); x.send(arq);
+    });
+    if(E.form !== f) return;
+    f.midia = {url:pre.publicUrl, type:tipo.startsWith('video') ? 'video' : 'image', nome:arq.name};
+  }catch(e){ falhou(e); }
+  finally{ f.subindo = false; if(E.form === f) pintarMidia(); }
+}
+async function salvarPost(bt){
+  const f = E.form; if(f.subindo) return erroForm('Espera o arquivo terminar de enviar.');
+  const q = marcado('p-quando'), legenda = $('#p-legenda').value.trim();
+  const ig = $('#p-ig') && $('#p-ig').checked, tt = $('#p-tt') && $('#p-tt').checked;
+  let midia = f.midia;
+  if(!midia){
+    const l = ($('#p-link') || {}).value || '';
+    if(l.trim()){
+      if(!/^https:\/\/\S+\.\S+/i.test(l.trim())) return erroForm('O link do arquivo precisa começar com https://');
+      midia = {url:l.trim()};
+      if(EH_VIDEO.test(l)) midia.type = 'video'; else if(EH_IMG.test(l)) midia.type = 'image';
+    }
+  }
+  if(q !== 'rascunho'){
+    if(!ig && !tt) return erroForm('Marque pelo menos uma rede.');
+    if(!midia) return erroForm('Escolha o vídeo ou a imagem do post.');
+  }else if(!legenda && !midia) return erroForm('Escreva a legenda ou escolha um arquivo pra salvar o rascunho.');
+  const c = {content:legenda, mediaItems:midia ? [midia.type ? {type:midia.type, url:midia.url} : {url:midia.url}] : [], platforms:[], timezone:fuso()};
+  if(ig){ const alvoIg = {platform:'instagram', accountId:E.ig._id}, pc = $('#p-pc').value.trim(); if(pc) alvoIg.platformSpecificData = {firstComment:pc}; c.platforms.push(alvoIg); }
+  if(tt){
+    c.platforms.push({platform:'tiktok', accountId:E.tt._id});
+    c.tiktokSettings = {privacyLevel:$('#p-priv').value, allowComment:$('#p-coment').checked, allowDuet:$('#p-dueto').checked, allowStitch:$('#p-costura').checked,
+                        contentPreviewConfirmed:true, expressConsentGiven:true};
+  }
+  if(q === 'programar'){
+    const v = $('#p-data').value; if(!v) return erroForm('Escolha o dia e a hora.');
+    if(new Date(v) <= new Date()) return erroForm('Esse horário já passou. Escolha um horário no futuro.');
+    c.scheduledFor = v + ':00'; c.isDraft = false;
+  }else if(q === 'agora'){
+    if(!confirm('Publicar agora' + (ig && tt ? ' no Instagram e no TikTok' : ig ? ' no Instagram' : ' no TikTok') + '?')) return;
+    c.publishNow = true; c.isDraft = false;
+  }else c.isDraft = true;
+  bt.disabled = true; const antes = bt.textContent; bt.textContent = q === 'agora' ? 'Publicando…' : 'Salvando…';
+  try{
+    if(f.id) await z('PUT', `/v1/posts/${f.id}`, null, c); else await z('POST', '/v1/posts', null, c);
+    fecharFolha(); aviso(q === 'agora' ? 'Post enviado pra publicar' : q === 'rascunho' ? 'Rascunho salvo' : 'Post programado');
+    E.subaba = q === 'rascunho' ? 'draft' : q === 'agora' ? 'published' : 'scheduled'; E.aba = 'posts'; pintarMenus(); verPosts(true);
+  }catch(e){ bt.disabled = false; bt.textContent = antes; erroForm(explica(e)); }
+}
+
+// ====================== resultados ======================
+function faixaMes(desloca){
+  const h = new Date(), ini = new Date(h.getFullYear(), h.getMonth() + desloca, 1), fim = desloca === 0 ? h : new Date(h.getFullYear(), h.getMonth() + desloca + 1, 0);
+  return {de:diaChave(ini), ate:diaChave(fim), nome:ini.toLocaleDateString('pt-BR', {month:'long', year:'numeric'})};
+}
+async function verResultados(recarregar){
+  if(!E.ig && !E.tt){ $('#tela').innerHTML = `<div class="cab"><div><h1>Resultados</h1></div></div>${semIg()}`; return; }
+  const fx = faixaMes(E.mes);
+  if(!E.autos || !E.analises || E.analises.mes !== E.mes || recarregar){
+    carregando('Resultados');
+    try{
+      if(!E.autos || recarregar) E.autos = (await z('GET', '/v1/comment-automations')).automations || [];
+      let posts = [], erro = '';
+      try{ posts = (await z('GET', '/v1/analytics', {fromDate:fx.de, toDate:fx.ate, limit:50, sortBy:'date', order:'desc'})).posts || []; }
+      catch(e){ erro = e.status === 402 || e.status === 403 ? 'Os números dos posts fazem parte do complemento de análises da Zernio, que não está ligado na sua conta.' : explica(e); }
+      E.analises = {mes:E.mes, posts, erro};
+    }catch(e){ if(E.aba === 'resultados') $('#tela').innerHTML = `<div class="cab"><div><h1>Resultados</h1></div></div><div class="nota erro">${esc(explica(e))}</div><button class="bt" data-a="atualizar">Tentar de novo</button>`; return; }
+  }
+  if(E.aba !== 'resultados') return;
+  const soma = k => E.autos.reduce((t, a) => t + (Number((a.stats || {})[k]) || 0), 0);
+  const dms = soma('dmsSent'), rastreadas = soma('trackedSends'), unicos = soma('uniqueClicks');
+  const taxa = rastreadas ? Math.round(unicos / rastreadas * 100) + '%' : '—';
+  const ordem = E.autos.slice().sort((a, b) => ((b.stats || {}).dmsSent || 0) - ((a.stats || {}).dmsSent || 0));
+  const an = E.analises, sp = k => an.posts.reduce((t, p) => t + (Number((p.analytics || {})[k]) || 0), 0);
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Resultados</h1><p>O que as automações já entregaram e como foram os posts do mês.</p></div></div>
+    <h2>Automações <small style="font-family:var(--body);font-size:13px;color:var(--muted);font-weight:700">desde que foram criadas</small></h2>
+    <div class="grade">
+      <div class="num"><b>${num(soma('triggered'))}</b><span>disparos</span></div>
+      <div class="num"><b>${num(dms)}</b><span>DMs enviadas</span></div>
+      <div class="num"><b>${num(soma('linkClicks'))}</b><span>cliques no link</span></div>
+      <div class="num"><b>${taxa}</b><span>das pessoas clicaram</span></div>
+    </div>
+    ${ordem.length ? `<div class="cartao">${ordem.map(a => { const s = a.stats || {}; return `<div class="linha"><div class="cresce"><b>${esc(a.name || 'Automação')}</b><small>${a.isActive ? 'no ar' : 'pausada'}${s.dmsFailed ? ' · ' + num(s.dmsFailed) + ' falharam' : ''}</small></div>
+        <div class="dir"><b>${num(s.dmsSent)}</b> DMs<br>${num(s.linkClicks)} cliques</div></div>`; }).join('')}</div>` : '<div class="vazio">Crie uma automação para ver os números aqui.</div>'}
+    <div class="cab" style="margin-top:8px"><div><h2>Posts de ${esc(fx.nome)}</h2></div>
+      <div class="seg"><label><input type="radio" name="r-mes" value="0" ${E.mes === 0 ? 'checked' : ''}><span>Este mês</span></label><label><input type="radio" name="r-mes" value="-1" ${E.mes === -1 ? 'checked' : ''}><span>Mês passado</span></label></div></div>
+    ${an.erro ? `<div class="nota">${esc(an.erro)}</div>` : `
+    <div class="grade">
+      <div class="num"><b>${num(an.posts.length)}</b><span>posts publicados</span></div>
+      <div class="num"><b>${num(sp('views'))}</b><span>visualizações</span></div>
+      <div class="num"><b>${num(sp('likes'))}</b><span>curtidas</span></div>
+      <div class="num"><b>${num(sp('comments'))}</b><span>comentários</span></div>
+      <div class="num"><b>${num(sp('shares'))}</b><span>compartilhamentos</span></div>
+      <div class="num"><b>${num(sp('saves'))}</b><span>salvamentos</span></div>
+    </div>
+    ${an.posts.length ? `<div class="cartao">${an.posts.map(p => { const a = p.analytics || {};
+      return `<div class="linha">${link(p.thumbnailUrl) ? `<img class="mini" style="width:44px;height:44px" src="${link(p.thumbnailUrl)}" alt="" loading="lazy">` : ''}<div class="cresce"><b>${esc(curto(p.content, 70) || 'Sem legenda')}</b>
+        <small>${esc(REDE[p.platform] || p.platform || '')} · ${esc(dataCurta(p.publishedAt))}${link(p.platformPostUrl) ? ` · <a href="${link(p.platformPostUrl)}" target="_blank" rel="noopener">abrir ↗</a>` : ''}</small></div>
+        <div class="dir"><b>${num(a.views)}</b> views<br>${num(a.likes)} curtidas · ${num(a.comments)} com.</div></div>`; }).join('')}</div>`
+      : '<div class="vazio">Nenhum post com números nesse mês ainda.</div>'}`}`;
+}
+
+// ====================== ajustes ======================
+function verAjustes(){
+  const contas = E.contas.map(c => `<div class="linha">${c.profilePicture ? `<img class="mini" style="width:44px;height:44px;border-radius:50%" src="${link(c.profilePicture)}" alt="">` : '<div class="mini" style="width:44px;height:44px;border-radius:50%" aria-hidden="true">👤</div>'}
+    <div class="cresce"><b>@${esc(c.username || c.displayName || '')}</b><small>${REDE[c.platform] || esc(c.platform)}</small></div>
+    <span class="chip ${c.needsReconnection || c.isActive === false ? 'erro' : 'ok'}">${c.needsReconnection ? 'reconectar' : c.isActive === false ? 'desligada' : 'conectada'}</span></div>`).join('');
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Ajustes</h1></div></div>
+    <div class="cartao"><h3>Contas conectadas</h3>${contas || '<p style="color:var(--muted);margin-top:8px">Nenhuma conta de Instagram ou TikTok conectada na Zernio.</p>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="bt" href="https://zernio.com" target="_blank" rel="noopener">Abrir a Zernio ↗</a><button class="bt leve" data-a="recarregar">Atualizar</button></div>
+      <p style="color:var(--muted);font-size:13px;margin-top:10px">Para conectar ou reconectar uma conta, use a Zernio. Depois toque em Atualizar.</p></div>
+    <div class="cartao"><h3>Regras do Instagram que vale saber</h3>
+      <ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:6px;color:var(--muted)">
+        <li>Cada comentário dá direito a <b style="color:var(--ink)">uma</b> mensagem no direct, em até 7 dias.</li>
+        <li>A primeira mensagem pode cair em "solicitações". Quando a pessoa responde ou toca num botão, a conversa abre.</li>
+        <li>O Instagram só revela se alguém te segue depois que a pessoa te manda mensagem. Por isso o "só seguidores" usa um botão de confirmar.</li>
+        <li>Cada pessoa recebe a mesma automação uma vez só, mesmo que comente de novo.</li>
+        <li>Publicação pela API tem limite diário por conta; o painel mostra quanto já foi usado.</li>
+      </ul></div>
+    <div class="cartao" style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt" data-a="trocar-chave">Trocar a chave da Zernio</button><a class="bt" href="../">Abrir o Metas da Isa</a><button class="bt leve perigo" data-a="sair">Sair</button></div>`;
+}
+
+// ====================== folha ======================
+function abrirFolha(titulo, corpo, pe){
+  $('#folha-titulo').textContent = titulo; $('#folha-corpo').innerHTML = corpo; $('#folha-pe').innerHTML = pe || '';
+  $('#folha').hidden = false; $('#folha-corpo').scrollTop = 0;
+}
+function fecharFolha(){ $('#folha').hidden = true; $('#folha-corpo').innerHTML = ''; E.form = null; }
+
+// ====================== cliques ======================
+const ACAO = {
+  aba: el => irPara(el.dataset.id),
+  fechar: fecharFolha,
+  recarregar: () => { E.autos = E.posts = E.analises = E.postsIg = null; iniciar(); },
+  atualizar: () => ({automacoes:verAutomacoes, posts:verPosts, resultados:verResultados})[E.aba](true),
+  sair: async () => { await sb.auth.signOut(); },
+  'trocar-chave': () => telaConectar('', true),
+  'nova-auto': () => abrirFormAuto(null),
+  'editar-auto': el => { const a = E.autos.find(x => x.id === el.dataset.id); if(a) abrirFormAuto(a); },
+  'apagar-auto': async el => {
+    const a = E.autos.find(x => x.id === el.dataset.id); if(!a || !confirm(`Apagar "${a.name}"? O histórico dela some junto.`)) return;
+    try{ await z('DELETE', `/v1/comment-automations/${a.id}`); aviso('Automação apagada'); verAutomacoes(true); }catch(e){ falhou(e); }
+  },
+  historico: el => verHistorico(el.dataset.id),
+  'salvar-auto': el => salvarAuto(el),
+  'trocar-post': () => { E.form.v.trocando = true; pintarOnde(); },
+  'mais-posts': async el => { el.disabled = true; try{ await buscarPostsIg(true); }catch(e){ falhou(e); } pintarOnde(); },
+  'escolher-post': el => {
+    const p = E.postsIg.find(x => x.id === el.dataset.id); if(!p) return;
+    Object.assign(E.form.v, {platformPostId:p.id, postId:'', titulo:curto(p.message, 80), foto:p.picture || '', trocando:false}); pintarOnde();
+  },
+  subaba: el => { E.subaba = el.dataset.id; verPosts(); },
+  'novo-post': () => abrirFormPost(null),
+  'editar-post': el => { const p = acharPost(el.dataset.id); if(p) abrirFormPost(p); },
+  'duplicar-post': el => { const p = acharPost(el.dataset.id); if(p) abrirFormPost(p, true); },
+  'cancelar-post': async el => {
+    const p = acharPost(el.dataset.id); if(!p || !confirm(p.status === 'draft' ? 'Apagar este rascunho?' : 'Cancelar este post? Ele não vai ser publicado.')) return;
+    try{ await z('DELETE', `/v1/posts/${p._id}`); aviso(p.status === 'draft' ? 'Rascunho apagado' : 'Post cancelado'); verPosts(true); }catch(e){ falhou(e); }
+  },
+  'tentar-post': async el => { el.disabled = true; try{ await z('POST', `/v1/posts/${el.dataset.id}/retry`, null, {}); aviso('Tentando publicar de novo'); verPosts(true); }catch(e){ el.disabled = false; falhou(e); } },
+  'auto-do-post': el => {
+    const p = acharPost(el.dataset.id), ig = p && alvo(p, 'instagram'); if(!ig) return;
+    const m = (p.mediaItems || [])[0], titulo = curto(p.content, 80);
+    abrirFormAuto(null, ig.platformPostId ? {modo:'post', platformPostId:ig.platformPostId, postId:'', titulo, foto:(m && m.type !== 'video' && m.url) || ''}
+                                          : {modo:'post', platformPostId:'', postId:p._id, titulo, foto:''});
+  },
+  'salvar-post': el => salvarPost(el),
+  'tirar-midia': () => { E.form.midia = null; pintarMidia(); }
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a]'); if(!el || el.disabled) return;
+  const f = ACAO[el.dataset.a]; if(f) f(el);
+});
+document.addEventListener('change', async ev => {
+  const t = ev.target;
+  if(t.dataset.m === 'ligar'){
+    const a = E.autos.find(x => x.id === t.dataset.id); if(!a) return;
+    const novo = t.checked; t.disabled = true;
+    try{ await z('PATCH', `/v1/comment-automations/${a.id}`, null, {isActive:novo}); a.isActive = novo; aviso(novo ? 'No ar' : 'Pausada'); }
+    catch(e){ falhou(e); }
+    if(E.aba === 'automacoes') verAutomacoes();
+  }
+  else if(t.name === 'f-onde'){ E.form.v.trocando = false; pintarOnde(); }
+  else if(t.name === 'f-quem') pintarPortao(false);
+  else if(t.id === 'f-modo') pintarErros();
+  else if(t.name === 'p-quando') pintarQuando();
+  else if(t.id === 'p-ig' || t.id === 'p-tt') pintarRedes();
+  else if(t.id === 'p-arquivo' && t.files && t.files[0]) subirArquivo(t.files[0]);
+  else if(t.name === 'r-mes'){ E.mes = Number(t.value); verResultados(); }
+});
+document.addEventListener('input', ev => {
+  if(ev.target.id === 'f-dm' || ev.target.id === 'f-bt') contarDm();
+  const e = $('#f-erro'); if(e && !e.hidden && ev.target.closest('#folha')) e.hidden = true; // mexeu no formulário: some o erro antigo
+});
+document.addEventListener('submit', async ev => {
+  const f = ev.target.dataset.f; if(!f) return; ev.preventDefault();
+  const bt = ev.target.querySelector('button[type=submit]'); bt.disabled = true;
+  if(f === 'login'){
+    const {error} = await sb.auth.signInWithPassword({email:$('#l-email').value.trim(), password:$('#l-senha').value});
+    if(error){ telaLogin(/invalid/i.test(error.message) ? 'E-mail ou senha não conferem.' : 'Não deu pra entrar agora. Tenta de novo.'); }
+  }else if(f === 'chave'){
+    try{ await fn({acao:'chave', chave:$('#c-chave').value.trim()}); aviso('Chave guardada'); iniciar(); }
+    catch(e){ telaConectar(explica(e), E.trocando); }
+  }
+});
+document.addEventListener('error', ev => {
+  const t = ev.target; if(!t || t.tagName !== 'IMG' || !t.classList || !t.classList.contains('mini')) return;
+  const d = document.createElement('div'); d.className = 'mini'; d.style.cssText = t.style.cssText; d.setAttribute('aria-hidden', 'true'); d.textContent = '🖼️'; t.replaceWith(d);
+}, true);
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('#folha').hidden) fecharFolha(); });
+$('#folha').addEventListener('click', ev => { if(ev.target.id === 'folha' && !(E.form && E.form.tipo)) fecharFolha(); });
+
+if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = E.analises = null; telaLogin(); } });
+iniciar();
+</script>
+</body></html>
