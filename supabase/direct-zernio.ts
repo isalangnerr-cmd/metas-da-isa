@@ -98,6 +98,10 @@ const ROTAS: [string, RegExp][] = [
   ["GET", /^\/v1\/analytics\/daily-metrics$/],
   ["GET", /^\/v1\/analytics\/instagram\/account-insights$/],
   ["GET", /^\/v1\/accounts\/follower-stats$/],
+  // comentários nos posts da própria conta (aba Comentários): ler e responder. Apagar e esconder ficam de fora.
+  ["GET", /^\/v1\/inbox\/comments$/],
+  ["GET", new RegExp(`^/v1/inbox/comments/${ID}$`)],
+  ["POST", new RegExp(`^/v1/inbox/comments/${ID}$`)],
 ];
 const permitido = (metodo: string, caminho: string) => ROTAS.some(([m, re]) => m === metodo && re.test(caminho));
 

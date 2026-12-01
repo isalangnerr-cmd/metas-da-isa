@@ -16,4 +16,6 @@ são programados no mesmo lugar. A aba Métricas mostra os números do Instagram
   [`supabase/direct-zernio.ts`](supabase/direct-zernio.ts) (projeto uptoisa, `verify_jwt` desligado, login conferido dentro da função).
 - A chave da Zernio é colada uma vez no próprio painel e fica guardada na tabela `config` (`zernio_api_key`), que só a chave de servidor lê.
 - Só entram os usuários listados em `config.direct_usuarios` (ids separados por vírgula).
+- A aba Comentários junta quem comentou nos posts do Instagram e do Threads e deixa responder dali. O botão "Sugerir resposta" usa a função
+  [`supabase/direct-ia.ts`](supabase/direct-ia.ts) (Claude, na voz da Isa) e precisa do secret `ANTHROPIC_API_KEY` no projeto uptoisa. Sem ele, a aba funciona igual, só sem a sugestão.
 - O login é o mesmo do Metas da Isa.
