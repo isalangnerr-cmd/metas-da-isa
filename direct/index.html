@@ -256,7 +256,9 @@ ol.passos{margin:0;padding-left:20px;display:grid;gap:8px}
 'use strict';
 // ====================== ligação com o servidor ======================
 const SB_URL = 'https://oojnqitywbasfxuispiw.supabase.co', SB_KEY = 'sb_publishable_BuWlm09MZg6kgfcoqhpBpQ_OMkEsxGX';
-const FN = SB_URL + '/functions/v1/direct-zernio', FN_IA = SB_URL + '/functions/v1/direct-ia';
+const FN = SB_URL + '/functions/v1/direct-zernio';
+// a sugestão de resposta roda no projeto do Supabase que tem a chave do Claude (o do Roda do Tempo), como a metas-ia
+const FN_IA = 'https://rebjgvhmqaaiyzrhoxfa.supabase.co/functions/v1/direct-ia';
 const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}) : null;
 
 const $ = s => document.querySelector(s);
@@ -304,6 +306,7 @@ function explica(e){
     case 'ia_muitos_pedidos': return 'Muitas sugestões seguidas. Espera um minutinho.';
     case 'ia_recusou': case 'ia_vazio': case 'ia_longo_demais': return 'Não saiu sugestão pra esse comentário. Dá pra responder escrevendo.';
     case 'ia_sem_acesso': return 'Esta conta não tem acesso ao painel.';
+    case 'ia_painel_fora': return 'Não consegui conferir seu acesso agora. Tenta de novo em um minuto.';
     case 'ia_login': return 'Seu login expirou. Entre de novo.';
     case 'upload': return 'O envio do arquivo falhou. Tenta de novo ou cole um link do arquivo.';
     case 'arquivo': return 'Esse tipo de arquivo não é aceito. Use vídeo MP4 ou MOV, ou imagem JPG ou PNG.';
@@ -855,7 +858,7 @@ async function ia(corpo){
   const {data:{session}} = await sb.auth.getSession();
   if(!session) throw {tipo:'login'};
   let r;
-  try{ r = await fetch(FN_IA, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:'Bearer ' + session.access_token}, body:JSON.stringify(corpo)}); }
+  try{ r = await fetch(FN_IA, {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + session.access_token}, body:JSON.stringify(corpo)}); }
   catch(_){ throw {tipo:'rede'}; }
   const j = await r.json().catch(() => ({}));
   if(!r.ok) throw {tipo:'ia_' + (j.erro || 'falha'), status:r.status};
