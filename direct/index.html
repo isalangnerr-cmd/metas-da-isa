@@ -604,12 +604,12 @@ function dataCurta(iso){ if(!iso) return ''; const d = new Date(iso); return isN
 const alvo = (p, rede) => (p.platforms || []).find(x => x.platform === rede);
 
 async function verPosts(recarregar){
-  if(!E.ig && !E.tt){ $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1></div></div>${semIg()}`; return; }
-  const sub = 'Instagram e TikTok num lugar só. A Zernio publica sozinha na hora marcada, mesmo com o celular desligado.';
+  if(!E.ig && !E.tt && !E.th){ $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1></div></div>${semIg()}`; return; }
+  const sub = 'Instagram, Threads e TikTok num lugar só. A Zernio publica sozinha na hora marcada, mesmo com o celular desligado.';
   if(!E.posts || recarregar){
     carregando('Programar posts', sub);
     try{
-      const pega = (status, ordem) => z('GET', '/v1/posts', {status, limit:30, sortBy:ordem});
+      const pega = (status, ordem) => z('GET', '/v1/posts', {status, limit:100, sortBy:ordem});
       const [s, d, p, f, pa, lim] = await Promise.all([pega('scheduled', 'scheduled-asc'), pega('draft', 'scheduled-asc'), pega('published', 'scheduled-desc'),
         pega('failed', 'scheduled-desc'), pega('partial', 'scheduled-desc'),
         E.ig ? z('GET', `/v1/accounts/${E.ig._id}/instagram/publishing-limit`).catch(() => null) : null]);
@@ -650,7 +650,7 @@ async function verPosts(recarregar){
       </div></article>`;
   }
   const L = E.limiteIg, vazios = {scheduled:'Nenhum post programado', draft:'Nenhum rascunho', published:'Nada publicado por aqui ainda', failed:'Nenhum post com erro'};
-  $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1><p>${sub}</p></div><button class="bt forte" data-a="novo-post">+ Novo post</button></div>
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1><p>${sub}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt leve" data-a="atualizar">Atualizar</button><button class="bt forte" data-a="novo-post">+ Novo post</button></div></div>
     <div class="subabas">${SUB.map(([id, nome]) => `<button data-a="subaba" data-id="${id}" aria-pressed="${E.subaba === id}">${nome}<span>${num(E.posts.n[id])}</span></button>`).join('')}</div>
     ${L && L.quotaTotal ? `<div class="chips"><span class="chip">@${esc(E.ig.username || 'instagram')}: ${num(L.quotaUsage)} de ${num(L.quotaTotal)} posts nas últimas 24h</span></div>` : ''}
     ${html || `<div class="vazio"><b>${vazios[E.subaba]}</b>${E.subaba === 'scheduled' ? 'Suba um vídeo, escolha legenda e horário, e ele sai sozinho.<br><button class="bt forte" data-a="novo-post">Programar um post</button>' : ''}</div>`}`;
@@ -672,8 +672,8 @@ function abrirFormPost(p, copia){
   const editando = p && !copia;
   const midias = ((p && p.mediaItems) || []).filter(m => link(m.url)).map(m => ({url:m.url, type:m.type}));
   E.form = {tipo:'post', id:editando ? p._id : null, midias, subindo:null};
-  const tIg = p ? alvo(p, 'instagram') : null, tTt = p ? alvo(p, 'tiktok') : null;
-  const dIg = (tIg && tIg.platformSpecificData) || {}, dTt = (tTt && tTt.platformSpecificData) || {};
+  const tIg = p ? alvo(p, 'instagram') : null, tTt = p ? alvo(p, 'tiktok') : null, tTh = p ? alvo(p, 'threads') : null;
+  const dIg = (tIg && tIg.platformSpecificData) || {}, dTt = (tTt && tTt.platformSpecificData) || {}, dTh = (tTh && tTh.platformSpecificData) || {};
   let quando = p && p.scheduledFor && editando ? new Date(p.scheduledFor) : null;
   const temData = quando && !isNaN(quando) && quando > new Date();
   if(!temData){ quando = new Date(); quando.setDate(quando.getDate() + 1); quando.setHours(10, 0, 0, 0); }
@@ -682,11 +682,15 @@ function abrirFormPost(p, copia){
     <fieldset><legend>Vídeo ou imagens</legend>
       <div id="p-midia"></div>
     </fieldset>
-    <label class="campo"><span>Legenda</span><textarea id="p-legenda" style="min-height:120px" placeholder="Escreva a legenda com as hashtags">${esc(p ? p.content || '' : '')}</textarea></label>
+    <label class="campo"><span>Legenda ou texto do post</span><textarea id="p-legenda" style="min-height:120px" placeholder="Escreva a legenda com as hashtags">${esc(p ? p.content || '' : '')}</textarea></label>
     <fieldset><legend>Onde publicar</legend>
       ${E.ig ? `<label class="marcar"><input type="checkbox" id="p-ig" ${!p || tIg ? 'checked' : ''}><span>Instagram <small>@${esc(E.ig.username || '')}</small></span></label>` : '<small>Instagram não conectado na Zernio.</small>'}
-      ${E.tt ? `<label class="marcar"><input type="checkbox" id="p-tt" ${!p || tTt ? 'checked' : ''}><span>TikTok <small>@${esc(E.tt.username || '')}</small></span></label>` : '<small>TikTok não conectado na Zernio. Conecte lá para publicar nos dois juntos.</small>'}
+      ${E.tt ? `<label class="marcar"><input type="checkbox" id="p-tt" ${!p || tTt ? 'checked' : ''}><span>TikTok <small>@${esc(E.tt.username || '')}</small></span></label>` : ''}
+      ${E.th ? `<label class="marcar"><input type="checkbox" id="p-th" ${tTh ? 'checked' : ''}><span>Threads <small>@${esc(E.th.username || '')}</small></span></label>` : ''}
+      ${E.tt ? '' : '<small>TikTok não conectado na Zernio.</small>'}
     </fieldset>
+    ${E.th ? `<label class="campo" id="p-th-cx"><span>Resposta no Threads, logo abaixo do post (opcional)</span><textarea id="p-th-pc" style="min-height:70px" placeholder="Os links ficam aqui, um por linha">${esc(dTh.firstComment || '')}</textarea>
+      <small>No Threads o post pode ser só texto, sem imagem.</small></label>` : ''}
     ${E.ig ? `<label class="campo" id="p-ig-cx"><span>Primeiro comentário no Instagram (opcional)</span><input type="text" id="p-pc" value="${esc(dIg.firstComment || '')}" placeholder="Comenta QUERO que eu te mando o link 💌"></label>` : ''}
     ${E.tt ? `<fieldset id="p-tt-cx"><legend>TikTok</legend>
       <label class="campo"><span>Quem pode ver</span><select id="p-priv" data-atual="${esc(dTt.privacyLevel || dTt.privacy_level || '')}"><option value="PUBLIC_TO_EVERYONE">Todo mundo</option></select></label>
@@ -730,6 +734,7 @@ function pintarRedes(){
   const ig = $('#p-ig'), tt = $('#p-tt');
   if($('#p-ig-cx')) $('#p-ig-cx').hidden = !(ig && ig.checked);
   if($('#p-tt-cx')) $('#p-tt-cx').hidden = !(tt && tt.checked);
+  if($('#p-th-cx')) $('#p-th-cx').hidden = !($('#p-th') && $('#p-th').checked);
 }
 async function carregarPrivTt(){
   const s = $('#p-priv'); if(!s || !E.tt) return;
@@ -786,7 +791,7 @@ async function subirArquivos(escolhidos){
 async function salvarPost(bt){
   const f = E.form; if(f.subindo) return erroForm('Espera os arquivos terminarem de enviar.');
   const q = marcado('p-quando'), legenda = $('#p-legenda').value.trim();
-  const ig = $('#p-ig') && $('#p-ig').checked, tt = $('#p-tt') && $('#p-tt').checked;
+  const ig = $('#p-ig') && $('#p-ig').checked, tt = $('#p-tt') && $('#p-tt').checked, th = $('#p-th') && $('#p-th').checked;
   let midias = f.midias.slice();
   if(!midias.length){
     const l = ($('#p-link') || {}).value || '';
@@ -798,8 +803,9 @@ async function salvarPost(bt){
     }
   }
   if(q !== 'rascunho'){
-    if(!ig && !tt) return erroForm('Marque pelo menos uma rede.');
-    if(!midias.length) return erroForm('Escolha o vídeo ou as imagens do post.');
+    if(!ig && !tt && !th) return erroForm('Marque pelo menos uma rede.');
+    if(!midias.length && (ig || tt)) return erroForm('Escolha o vídeo ou as imagens do post.');
+    if(!midias.length && !legenda) return erroForm('Escreva o texto do post.');
     if(tt && midias.length > 1 && midias.some(ehVideo)) return erroForm('O TikTok não aceita carrossel com vídeo. Deixe só imagens, ou desmarque o TikTok.');
   }else if(!legenda && !midias.length) return erroForm('Escreva a legenda ou escolha um arquivo pra salvar o rascunho.');
   const c = {content:legenda, mediaItems:midias.map(m => m.type ? {type:m.type, url:m.url} : {url:m.url}), platforms:[], timezone:fuso()};
@@ -809,12 +815,13 @@ async function salvarPost(bt){
     c.tiktokSettings = {privacyLevel:$('#p-priv').value, allowComment:$('#p-coment').checked, allowDuet:$('#p-dueto').checked, allowStitch:$('#p-costura').checked,
                         contentPreviewConfirmed:true, expressConsentGiven:true};
   }
+  if(th){ const alvoTh = {platform:'threads', accountId:E.th._id}, pc = $('#p-th-pc').value.trim(); if(pc) alvoTh.platformSpecificData = {firstComment:pc}; c.platforms.push(alvoTh); }
   if(q === 'programar'){
     const v = $('#p-data').value; if(!v) return erroForm('Escolha o dia e a hora.');
     if(new Date(v) <= new Date()) return erroForm('Esse horário já passou. Escolha um horário no futuro.');
     c.scheduledFor = v + ':00'; c.isDraft = false;
   }else if(q === 'agora'){
-    if(!confirm('Publicar agora' + (ig && tt ? ' no Instagram e no TikTok' : ig ? ' no Instagram' : ' no TikTok') + '?')) return;
+    if(!confirm('Publicar agora em: ' + [ig && 'Instagram', tt && 'TikTok', th && 'Threads'].filter(Boolean).join(', ') + '?')) return;
     c.publishNow = true; c.isDraft = false;
   }else c.isDraft = true;
   bt.disabled = true; const antes = bt.textContent; bt.textContent = q === 'agora' ? 'Publicando…' : 'Salvando…';
@@ -1117,7 +1124,7 @@ document.addEventListener('change', async ev => {
   else if(t.name === 'f-quem') pintarPortao(false);
   else if(t.id === 'f-modo') pintarErros();
   else if(t.name === 'p-quando') pintarQuando();
-  else if(t.id === 'p-ig' || t.id === 'p-tt') pintarRedes();
+  else if(t.id === 'p-ig' || t.id === 'p-tt' || t.id === 'p-th') pintarRedes();
   else if(t.id === 'p-arquivo' && t.files && t.files.length) subirArquivos(t.files);
   else if(t.name === 'r-rede'){ E.rede = t.value; verResultados(); }
   else if(t.name === 'r-dias'){ E.dias = Number(t.value); verResultados(); }
