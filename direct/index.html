@@ -131,8 +131,39 @@ body[data-modo="fora"] .abas, body[data-modo="fora"] .topo .conta{display:none}
 /* resultados */
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .num{background:var(--surface);border:2px solid var(--line);border-radius:var(--r);padding:12px 14px}
-.num b{display:block;font-family:var(--display);font-size:26px;font-weight:600;line-height:1.1}
-.num span{font-size:13px;color:var(--muted)}
+.num{display:grid;gap:2px;align-content:start}
+.num .rot{font-size:13px;color:var(--muted)}
+.num b{display:block;font-family:var(--display);font-size:26px;font-weight:600;line-height:1.15}
+.num .delta{font-size:12px;color:var(--muted)}
+.delta .sobe{color:var(--ok);font-weight:800}
+.delta .desce{color:var(--erro);font-weight:800}
+.filtros{display:flex;flex-wrap:wrap;gap:8px 16px}
+.grade.seis{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:700px){.grade.seis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#dash{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;transition:opacity .15s}
+#dash.espera{opacity:.45;pointer-events:none}
+/* gráficos: marcas finas, grade discreta, texto sempre nas cores de texto (nunca na cor da série) */
+.graf{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.graf figcaption small{color:var(--muted);font-size:13px}
+.graf-area{position:relative;touch-action:pan-y;border-radius:8px}
+.graf-area svg{display:block;max-width:100%}
+.g-grade{stroke:var(--line);stroke-width:1}
+.g-tique{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.g-rotulo{fill:var(--ink);font-size:12px;font-weight:800}
+.g-linha{fill:none;stroke:var(--cereja);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.g-area{fill:var(--cereja);opacity:.1}
+.g-barra{fill:var(--cereja)}
+.g-barra.ativo{filter:brightness(1.3)}
+.g-ponto{fill:var(--cereja);stroke:var(--surface);stroke-width:2}
+.g-mira{stroke:var(--muted);stroke-width:1}
+.g-dica{position:absolute;pointer-events:none;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-size:12px;color:var(--muted);white-space:nowrap;z-index:2}
+.g-dica b{display:block;color:var(--ink);font-size:14px}
+.tabela summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.tabela .rolagem{max-height:230px;overflow-y:auto;margin-top:6px}
+.tabela table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tabela th,.tabela td{padding:5px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}
+.tabela th{color:var(--muted);border-top:0}
+.tabela th:last-child,.tabela td:last-child{text-align:right}
 .linha{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .linha:first-child{border-top:0}
 .linha .cresce{flex:1;min-width:0}
@@ -226,8 +257,8 @@ const num = v => (Number(v) || 0).toLocaleString('pt-BR');
 const curto = (s, n = 90) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 // E = tudo que a tela sabe no momento
-const E = { aba:'automacoes', ig:null, tt:null, contas:[], autos:null, postsIg:null, cursorIg:null, posts:null, subaba:'scheduled',
-            limiteIg:null, analises:null, mes:0, form:null, privTt:null };
+const E = { aba:'automacoes', ig:null, tt:null, th:null, rede:'instagram', dias:30, dash:{}, grafs:{}, contas:[], autos:null, postsIg:null, cursorIg:null, posts:null, subaba:'scheduled',
+            limiteIg:null, form:null, privTt:null };
 
 async function fn(corpo){
   const {data:{session}} = await sb.auth.getSession();
@@ -285,7 +316,7 @@ const ICONE = {
   resultados:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
   ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>'
 };
-const ABAS = [['automacoes','Automações'],['posts','Posts'],['resultados','Resultados'],['ajustes','Ajustes']];
+const ABAS = [['automacoes','Automações'],['posts','Posts'],['resultados','Métricas'],['ajustes','Ajustes']];
 function pintarMenus(){
   const bts = ABAS.map(([id, nome]) => `<button data-a="aba" data-id="${id}" ${E.aba === id ? 'aria-current="page"' : ''}>${ICONE[id]}<span>${nome}</span></button>`).join('');
   $('#menu-lado').innerHTML = bts; $('#menu-baixo').innerHTML = bts;
@@ -346,10 +377,11 @@ async function abrir(){
   if(!st.valida){ telaConectar(st.status === 401 || st.status === 403 ? 'A Zernio recusou a chave guardada. Cole uma chave nova.' : 'A Zernio não respondeu agora. Tenta de novo em um minuto, ou cole a chave outra vez.'); return; }
   try{
     const r = await z('GET', '/v1/accounts');
-    E.contas = (r.accounts || []).filter(c => c.platform === 'instagram' || c.platform === 'tiktok');
+    E.contas = (r.accounts || []).filter(c => c.platform === 'instagram' || c.platform === 'tiktok' || c.platform === 'threads');
     const ativa = c => c.isActive !== false;
     E.ig = E.contas.find(c => c.platform === 'instagram' && ativa(c)) || null;
     E.tt = E.contas.find(c => c.platform === 'tiktok' && ativa(c)) || null;
+    E.th = E.contas.find(c => c.platform === 'threads' && ativa(c)) || null;
   }catch(e){ telaAviso('Não deu pra abrir', explica(e)); return; }
   document.body.dataset.modo = 'dentro';
   irPara(E.aba);
@@ -558,7 +590,7 @@ async function verHistorico(id){
 
 // ====================== posts programados ======================
 const SUB = [['scheduled','Programados'],['draft','Rascunhos'],['published','Publicados'],['failed','Com erro']];
-const REDE = {instagram:'Instagram', tiktok:'TikTok'};
+const REDE = {instagram:'Instagram', tiktok:'TikTok', threads:'Threads'};
 const fuso = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'; }catch(_){ return 'America/Sao_Paulo'; } };
 const d2 = n => String(n).padStart(2, '0');
 const paraCampo = d => `${d.getFullYear()}-${d2(d.getMonth() + 1)}-${d2(d.getDate())}T${d2(d.getHours())}:${d2(d.getMinutes())}`;
@@ -793,57 +825,212 @@ async function salvarPost(bt){
   }catch(e){ bt.disabled = false; bt.textContent = antes; erroForm(explica(e)); }
 }
 
-// ====================== resultados ======================
-function faixaMes(desloca){
-  const h = new Date(), ini = new Date(h.getFullYear(), h.getMonth() + desloca, 1), fim = desloca === 0 ? h : new Date(h.getFullYear(), h.getMonth() + desloca + 1, 0);
-  return {de:diaChave(ini), ate:diaChave(fim), nome:ini.toLocaleDateString('pt-BR', {month:'long', year:'numeric'})};
+// ====================== métricas ======================
+// Um painel por rede. Os filtros de cima (rede e período) valem pra tudo que está embaixo.
+// Instagram: atividade da conta no período (alcance, visualizações, interações, visitas ao perfil).
+// Threads: soma do que os posts publicados no período já renderam (a Zernio não tem números da conta do Threads).
+const DIAS = [7, 30, 90];
+function janela(dias, atras){ // atras = 0: os últimos N dias. atras = 1: os N dias antes deles.
+  const fim = new Date(); fim.setHours(12, 0, 0, 0); fim.setDate(fim.getDate() - atras * dias);
+  const ini = new Date(fim); ini.setDate(ini.getDate() - (dias - 1));
+  return {de:diaChave(ini), ate:diaChave(fim)};
 }
-async function verResultados(recarregar){
-  if(!E.ig && !E.tt){ $('#tela').innerHTML = `<div class="cab"><div><h1>Resultados</h1></div></div>${semIg()}`; return; }
-  const fx = faixaMes(E.mes);
-  if(!E.autos || !E.analises || E.analises.mes !== E.mes || recarregar){
-    carregando('Resultados');
-    try{
-      if(!E.autos || recarregar) E.autos = (await z('GET', '/v1/comment-automations')).automations || [];
-      let posts = [], erro = '';
-      try{ posts = (await z('GET', '/v1/analytics', {fromDate:fx.de, toDate:fx.ate, limit:50, sortBy:'date', order:'desc'})).posts || []; }
-      catch(e){ erro = e.status === 402 || e.status === 403 ? 'Os números dos posts fazem parte do complemento de análises da Zernio, que não está ligado na sua conta.' : explica(e); }
-      E.analises = {mes:E.mes, posts, erro};
-    }catch(e){ if(E.aba === 'resultados') $('#tela').innerHTML = `<div class="cab"><div><h1>Resultados</h1></div></div><div class="nota erro">${esc(explica(e))}</div><button class="bt" data-a="atualizar">Tentar de novo</button>`; return; }
+const compacto = v => { v = Number(v) || 0; return Math.abs(v) >= 10000 ? (v / 1000).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' mil' : v.toLocaleString('pt-BR'); };
+const fmtDia = s => s.slice(8, 10) + '/' + s.slice(5, 7);
+const plural = (n, um, varios) => `${num(n)} ${Number(n) === 1 ? um : varios}`;
+
+async function buscarRede(rede, dias){
+  const id = (rede === 'instagram' ? E.ig : E.th)._id, a = janela(dias, 0), b = janela(dias, 1);
+  const pede = (caminho, q) => z('GET', caminho, q).then(v => ({ok:true, v}), e => ({ok:false, e}));
+  const agora = {accountId:id, fromDate:a.de, toDate:a.ate}, antes = {accountId:id, fromDate:b.de, toDate:b.ate};
+  const p = {
+    seg: pede('/v1/accounts/follower-stats', {accountIds:id, fromDate:a.de, toDate:a.ate, granularity:'daily'}),
+    posts: pede('/v1/analytics', {platform:rede, ...agora, limit:10, sortBy:'views', order:'desc'}),
+    dia: pede('/v1/analytics/daily-metrics', {platform:rede, ...agora}),
+    diaAntes: pede('/v1/analytics/daily-metrics', {platform:rede, ...antes})
+  };
+  if(rede === 'instagram'){
+    const m = 'reach,views,total_interactions,profile_views', ins = '/v1/analytics/instagram/account-insights';
+    p.conta = pede(ins, {...agora, metrics:m});
+    p.contaAntes = pede(ins, {...antes, metrics:m});
+    p.alcance = pede(ins, {...agora, metrics:'reach', metricType:'time_series'});
   }
-  if(E.aba !== 'resultados') return;
-  const soma = k => E.autos.reduce((t, a) => t + (Number((a.stats || {})[k]) || 0), 0);
-  const dms = soma('dmsSent'), rastreadas = soma('trackedSends'), unicos = soma('uniqueClicks');
-  const taxa = rastreadas ? Math.round(unicos / rastreadas * 100) + '%' : '—';
-  const ordem = E.autos.slice().sort((a, b) => ((b.stats || {}).dmsSent || 0) - ((a.stats || {}).dmsSent || 0));
-  const an = E.analises, sp = k => an.posts.reduce((t, p) => t + (Number((p.analytics || {})[k]) || 0), 0);
-  $('#tela').innerHTML = `<div class="cab"><div><h1>Resultados</h1><p>O que as automações já entregaram e como foram os posts do mês.</p></div></div>
-    <h2>Automações <small style="font-family:var(--body);font-size:13px;color:var(--muted);font-weight:700">desde que foram criadas</small></h2>
-    <div class="grade">
-      <div class="num"><b>${num(soma('triggered'))}</b><span>disparos</span></div>
-      <div class="num"><b>${num(dms)}</b><span>DMs enviadas</span></div>
-      <div class="num"><b>${num(soma('linkClicks'))}</b><span>cliques no link</span></div>
-      <div class="num"><b>${taxa}</b><span>das pessoas clicaram</span></div>
-    </div>
-    ${ordem.length ? `<div class="cartao">${ordem.map(a => { const s = a.stats || {}; return `<div class="linha"><div class="cresce"><b>${esc(a.name || 'Automação')}</b><small>${a.isActive ? 'no ar' : 'pausada'}${s.dmsFailed ? ' · ' + num(s.dmsFailed) + ' falharam' : ''}</small></div>
-        <div class="dir"><b>${num(s.dmsSent)}</b> DMs<br>${num(s.linkClicks)} cliques</div></div>`; }).join('')}</div>` : '<div class="vazio">Crie uma automação para ver os números aqui.</div>'}
-    <div class="cab" style="margin-top:8px"><div><h2>Posts de ${esc(fx.nome)}</h2></div>
-      <div class="seg"><label><input type="radio" name="r-mes" value="0" ${E.mes === 0 ? 'checked' : ''}><span>Este mês</span></label><label><input type="radio" name="r-mes" value="-1" ${E.mes === -1 ? 'checked' : ''}><span>Mês passado</span></label></div></div>
-    ${an.erro ? `<div class="nota">${esc(an.erro)}</div>` : `
-    <div class="grade">
-      <div class="num"><b>${num(an.posts.length)}</b><span>posts publicados</span></div>
-      <div class="num"><b>${num(sp('views'))}</b><span>visualizações</span></div>
-      <div class="num"><b>${num(sp('likes'))}</b><span>curtidas</span></div>
-      <div class="num"><b>${num(sp('comments'))}</b><span>comentários</span></div>
-      <div class="num"><b>${num(sp('shares'))}</b><span>compartilhamentos</span></div>
-      <div class="num"><b>${num(sp('saves'))}</b><span>salvamentos</span></div>
-    </div>
-    ${an.posts.length ? `<div class="cartao">${an.posts.map(p => { const a = p.analytics || {};
-      return `<div class="linha">${link(p.thumbnailUrl) ? `<img class="mini" style="width:44px;height:44px" src="${link(p.thumbnailUrl)}" alt="" loading="lazy">` : ''}<div class="cresce"><b>${esc(curto(p.content, 70) || 'Sem legenda')}</b>
-        <small>${esc(REDE[p.platform] || p.platform || '')} · ${esc(dataCurta(p.publishedAt))}${link(p.platformPostUrl) ? ` · <a href="${link(p.platformPostUrl)}" target="_blank" rel="noopener">abrir ↗</a>` : ''}</small></div>
-        <div class="dir"><b>${num(a.views)}</b> views<br>${num(a.likes)} curtidas · ${num(a.comments)} com.</div></div>`; }).join('')}</div>`
-      : '<div class="vazio">Nenhum post com números nesse mês ainda.</div>'}`}`;
+  const chaves = Object.keys(p), res = await Promise.all(Object.values(p));
+  const r = {rede, dias, id, a, b}; chaves.forEach((k, i) => r[k] = res[i]);
+  return r;
 }
+
+// cartão de número: rótulo, valor e a diferença pro período anterior (seta + sinal, nunca só cor)
+function cartaoNum(rotulo, valor, antes, sufixoAntes){
+  let delta = '';
+  if(valor != null && antes != null){
+    const d = valor - antes;
+    const noPeriodo = sufixoAntes !== 'antes:';
+    delta = d === 0 ? `<span class="delta">= ${noPeriodo ? 'sem mudança no período' : 'igual ao período anterior'}</span>`
+      : `<span class="delta"><span class="${d > 0 ? 'sobe' : 'desce'}">${d > 0 ? '▲ +' + compacto(d) : '▼ −' + compacto(-d)}</span> ${noPeriodo ? esc(sufixoAntes) : 'antes: ' + compacto(antes)}</span>`;
+  }
+  return `<div class="num"><span class="rot">${esc(rotulo)}</span><b>${valor == null ? '—' : compacto(valor)}</b>${delta}</div>`;
+}
+const totalDe = (r, k) => r && r.ok && r.v.metrics && r.v.metrics[k] ? Number(r.v.metrics[k].total) || 0 : null;
+const somaDe = (r, k) => r && r.ok ? Number((r.v.totals || {})[k]) || 0 : null;
+
+// preenche os dias sem post com zero; em 90 dias junta por semana pra barra não virar fio
+function serieDiaria(r, k){
+  const porDia = {}; for(const d of (r.dia.ok ? r.dia.v.dailyData || [] : [])) porDia[String(d.date).slice(0, 10)] = d;
+  const dias = [], c = new Date(r.a.de + 'T12:00:00');
+  for(let i = 0; i < r.dias; i++){ const ch = diaChave(c), d = porDia[ch]; dias.push({d:ch, v:d ? Number((d.metrics || {})[k]) || 0 : 0, posts:d ? Number(d.postCount) || 0 : 0}); c.setDate(c.getDate() + 1); }
+  if(r.dias <= 30) return dias.map(x => ({...x, rotulo:fmtDia(x.d), eixo:fmtDia(x.d)}));
+  const sem = [];
+  for(let i = 0; i < dias.length; i += 7){ const g = dias.slice(i, i + 7);
+    sem.push({d:g[0].d, v:g.reduce((t, x) => t + x.v, 0), posts:g.reduce((t, x) => t + x.posts, 0), rotulo:`${fmtDia(g[0].d)} a ${fmtDia(g[g.length - 1].d)}`, eixo:fmtDia(g[0].d)}); }
+  return sem;
+}
+function figura(id, g){
+  E.grafs[id] = g;
+  const tabela = `<details class="tabela"><summary>Ver em tabela</summary><div class="rolagem"><table><thead><tr><th>${esc(g.colX)}</th><th>${esc(g.colY)}</th></tr></thead><tbody>${
+    g.pontos.map(p => `<tr><td>${esc(p.rotulo)}</td><td>${num(p.v)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  return `<figure class="cartao graf"><figcaption><h3>${esc(g.titulo)}</h3><small>${esc(g.sub)}</small></figcaption>
+    ${g.vazio ? `<div class="vazio" style="border:0;padding:18px 6px">${esc(g.vazio)}</div>` : `<div class="graf-area" data-graf="${id}" tabindex="0" aria-label="${esc(g.titulo)}. Use as setas para ler os valores."></div>${tabela}`}</figure>`;
+}
+
+async function verResultados(recarregar){
+  if(!E.ig && !E.th){ $('#tela').innerHTML = `<div class="cab"><div><h1>Métricas</h1></div></div>${semIg()}`; return; }
+  if(E.rede !== 'automacoes' && !(E.rede === 'instagram' ? E.ig : E.th)) E.rede = E.ig ? 'instagram' : 'threads';
+  const redes = [['instagram', 'Instagram', E.ig], ['threads', 'Threads', E.th], ['automacoes', 'Automações', E.ig]].filter(x => x[2]);
+  const topo = `<div class="cab"><div><h1>Métricas</h1></div><button class="bt leve" data-a="atualizar">Atualizar</button></div>
+    <div class="filtros"><div class="seg" role="radiogroup" aria-label="Rede">${redes.map(([id, nome]) => `<label><input type="radio" name="r-rede" value="${id}" ${E.rede === id ? 'checked' : ''}><span>${nome}</span></label>`).join('')}</div>
+    ${E.rede === 'automacoes' ? '' : `<div class="seg" role="radiogroup" aria-label="Período">${DIAS.map(d => `<label><input type="radio" name="r-dias" value="${d}" ${E.dias === d ? 'checked' : ''}><span>${d} dias</span></label>`).join('')}</div>`}</div>`;
+  const espera = () => { const d = $('#dash'); if(d){ d.classList.add('espera'); $('#tela').querySelectorAll('.filtros input').forEach(i => { i.checked = i.value === E.rede || Number(i.value) === E.dias; }); } else $('#tela').innerHTML = topo + '<div class="gira"></div>'; };
+
+  if(E.rede === 'automacoes'){
+    if(!E.autos || recarregar){
+      espera();
+      try{ E.autos = (await z('GET', '/v1/comment-automations')).automations || []; }
+      catch(e){ if(E.aba === 'resultados') $('#tela').innerHTML = topo + `<div class="nota erro">${esc(explica(e))}</div>`; return; }
+    }
+    if(E.aba !== 'resultados' || E.rede !== 'automacoes') return;
+    const soma = k => E.autos.reduce((t, a) => t + (Number((a.stats || {})[k]) || 0), 0);
+    const rastreadas = soma('trackedSends'), unicos = soma('uniqueClicks');
+    const ordem = E.autos.slice().sort((a, b) => ((b.stats || {}).dmsSent || 0) - ((a.stats || {}).dmsSent || 0));
+    E.grafs = {};
+    $('#tela').innerHTML = topo + `<div id="dash"><p style="color:var(--muted)">O que as automações já entregaram, desde que foram criadas.</p>
+      <div class="grade">${cartaoNum('Disparos', soma('triggered'))}${cartaoNum('DMs enviadas', soma('dmsSent'))}${cartaoNum('Cliques no link', soma('linkClicks'))}
+        <div class="num"><span class="rot">Pessoas que clicaram</span><b>${rastreadas ? Math.round(unicos / rastreadas * 100) + '%' : '—'}</b></div></div>
+      ${ordem.length ? `<div class="cartao">${ordem.map(a => { const s = a.stats || {}; return `<div class="linha"><div class="cresce"><b>${esc(a.name || 'Automação')}</b><small>${a.isActive ? 'no ar' : 'pausada'}${s.dmsFailed ? ' · ' + num(s.dmsFailed) + ' falharam' : ''}</small></div>
+        <div class="dir"><b>${num(s.dmsSent)}</b> DMs<br>${plural(s.linkClicks, 'clique', 'cliques')}</div></div>`; }).join('')}</div>` : '<div class="vazio">Crie uma automação para ver os números aqui.</div>'}</div>`;
+    return;
+  }
+
+  const chave = E.rede + ':' + E.dias;
+  if(!E.dash[chave] || recarregar){ espera(); E.dash[chave] = await buscarRede(E.rede, E.dias); }
+  if(E.aba !== 'resultados' || chave !== E.rede + ':' + E.dias) return;
+  const r = E.dash[chave], blocos = [r.seg, r.posts, r.dia].concat(r.conta ? [r.conta] : []);
+  if(blocos.every(b => !b.ok)){ $('#tela').innerHTML = topo + `<div class="nota erro">${esc(explica(blocos[0].e))}</div>`; return; }
+
+  const ig = r.rede === 'instagram', antesTxt = 'antes:';
+  const contaSeg = r.seg.ok ? (r.seg.v.accounts || []).find(c => c._id === r.id) : null;
+  const serieSeg = r.seg.ok ? ((r.seg.v.stats || {})[r.id] || []).map(x => ({d:String(x.date).slice(0, 10), v:Number(x.followers) || 0})).filter(x => x.d.length === 10) : [];
+  const ganho = serieSeg.length >= 2 ? serieSeg[serieSeg.length - 1].v - serieSeg[0].v : null;
+  const seguidores = contaSeg ? Number(contaSeg.currentFollowers) || 0 : null;
+  const tSeg = cartaoNum('Seguidores', seguidores, ganho == null || seguidores == null ? null : seguidores - ganho, 'no período');
+  const nPosts = cartaoNum('Posts publicados', somaDe(r.dia, 'postCount'), somaDe(r.diaAntes, 'postCount'), antesTxt);
+  const cartoes = ig
+    ? tSeg + cartaoNum('Contas alcançadas', totalDe(r.conta, 'reach'), totalDe(r.contaAntes, 'reach'), antesTxt) + cartaoNum('Visualizações', totalDe(r.conta, 'views'), totalDe(r.contaAntes, 'views'), antesTxt)
+      + cartaoNum('Interações', totalDe(r.conta, 'total_interactions'), totalDe(r.contaAntes, 'total_interactions'), antesTxt) + cartaoNum('Visitas ao perfil', totalDe(r.conta, 'profile_views'), totalDe(r.contaAntes, 'profile_views'), antesTxt) + nPosts
+    : tSeg + cartaoNum('Visualizações', somaDe(r.dia, 'views'), somaDe(r.diaAntes, 'views'), antesTxt) + cartaoNum('Curtidas', somaDe(r.dia, 'likes'), somaDe(r.diaAntes, 'likes'), antesTxt)
+      + cartaoNum('Respostas', somaDe(r.dia, 'comments'), somaDe(r.diaAntes, 'comments'), antesTxt) + cartaoNum('Compartilhamentos', somaDe(r.dia, 'shares'), somaDe(r.diaAntes, 'shares'), antesTxt) + nPosts;
+
+  E.grafs = {};
+  let figs = '';
+  if(ig){
+    const pts = r.alcance && r.alcance.ok ? (((r.alcance.v.metrics || {}).reach || {}).values || []).map(x => ({d:String(x.date).slice(0, 10), v:Number(x.value) || 0})) : [];
+    figs += figura('alcance', {tipo:'linha', titulo:'Alcance por dia', sub:'Contas diferentes que viram algo seu em cada dia.', unidade:['conta', 'contas'], zero:true, destaque:'max', colX:'Dia', colY:'Contas alcançadas',
+      pontos:pts.map(x => ({...x, rotulo:fmtDia(x.d), eixo:fmtDia(x.d)})), vazio:pts.length ? '' : 'O Instagram ainda não devolveu o alcance desse período.'});
+  }else{
+    const pts = serieDiaria(r, 'views'), sem = r.dias > 30;
+    figs += figura('views', {tipo:'barras', titulo:`Visualizações dos posts, por ${sem ? 'semana' : 'dia'} de publicação`, sub:`Cada barra soma o que os posts publicados ${sem ? 'naquela semana' : 'naquele dia'} já renderam.`, unidade:['visualização', 'visualizações'],
+      zero:true, destaque:'max', colX:sem ? 'Semana' : 'Dia', colY:'Visualizações', pontos:pts, vazio:pts.some(x => x.v) ? '' : 'Nenhum post publicado nesse período teve visualização registrada.'});
+  }
+  figs += figura('seguidores', {tipo:'linha', titulo:'Seguidores', sub:'Total de seguidores, um ponto por dia.', unidade:['seguidor', 'seguidores'], zero:false, destaque:'fim', colX:'Dia', colY:'Seguidores',
+    pontos:serieSeg.map(x => ({...x, rotulo:fmtDia(x.d), eixo:fmtDia(x.d)})), vazio:serieSeg.length >= 2 ? '' : 'A Zernio começou a guardar seus seguidores agora, um registro por dia. O gráfico aparece quando houver pelo menos dois dias.'});
+
+  const posts = r.posts.ok ? r.posts.v.posts || [] : [], totalPosts = r.posts.ok ? ((r.posts.v.pagination || {}).total || posts.length) : 0;
+  const lista = !r.posts.ok ? `<div class="nota erro">${esc(explica(r.posts.e))}</div>` : posts.length ? `<div class="cartao">${posts.map(p => { const a = p.analytics || {};
+      const resto = ig ? `${num(a.reach)} de alcance · ${plural(a.likes, 'curtida', 'curtidas')} · ${num(a.comments)} com. · ${plural(a.saves, 'salvo', 'salvos')}` : `${plural(a.likes, 'curtida', 'curtidas')} · ${plural(a.comments, 'resposta', 'respostas')}${a.reposts ? ' · ' + plural(a.reposts, 'repost', 'reposts') : ''}`;
+      return `<div class="linha">${link(p.thumbnailUrl) ? `<img class="mini" style="width:44px;height:44px" src="${link(p.thumbnailUrl)}" alt="" loading="lazy">` : ''}<div class="cresce"><b>${esc(curto(p.content, 80) || 'Sem legenda')}</b>
+        <small>${esc(dataCurta(p.publishedAt))}${link(p.platformPostUrl) ? ` · <a href="${link(p.platformPostUrl)}" target="_blank" rel="noopener">abrir ↗</a>` : ''}<br>${resto}</small></div>
+        <div class="dir"><b>${compacto(a.views)}</b><br>views</div></div>`; }).join('')}</div>${totalPosts > posts.length ? `<small style="color:var(--muted)">Mostrando os ${posts.length} mais vistos de ${num(totalPosts)}.</small>` : ''}`
+    : '<div class="vazio">Nenhum post publicado nesse período.</div>';
+  const sinc = r.posts.ok && r.posts.v.overview && r.posts.v.overview.lastSync ? `Atualizado pela Zernio em ${dataCurta(r.posts.v.overview.lastSync)}. ` : '';
+
+  $('#tela').innerHTML = topo + `<div id="dash">
+    <p style="color:var(--muted)">${ig ? `Atividade da conta nos últimos ${r.dias} dias, comparada com os ${r.dias} dias antes.` : `Soma do que os posts publicados nos últimos ${r.dias} dias já renderam, comparada com os ${r.dias} dias antes.`}</p>
+    <div class="grade seis">${cartoes}</div>${figs}
+    <h2>Posts mais vistos do período</h2>${lista}
+    <small style="color:var(--muted)">${sinc}${ig ? 'Os números do Instagram podem chegar com até 48 horas de atraso.' : 'No Threads os números são por post: a Zernio não informa alcance nem visitas ao perfil dessa rede.'}</small></div>`;
+  desenharGraficos();
+}
+
+// ---------- gráficos: SVG feito à mão, uma série por gráfico (por isso sem legenda: o título diz o que é) ----------
+function eixoY(min, max, zero){
+  if(zero) min = 0;
+  if(max - min < 4){ const meio = Math.round((max + min) / 2); min = zero ? 0 : Math.max(0, meio - 2); max = min + 4; }
+  const bruto = (max - min) / 4, pot = Math.pow(10, Math.floor(Math.log10(bruto))), n = bruto / pot;
+  const passo = Math.max(1, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pot);
+  const base = Math.floor(min / passo) * passo;
+  return {base, teto:Math.max(base + passo, Math.ceil(max / passo) * passo), passo};
+}
+function desenharGraficos(){ document.querySelectorAll('[data-graf]').forEach(desenhar); }
+function desenhar(el){
+  const g = E.grafs[el.dataset.graf]; if(!g || !g.pontos.length) return;
+  const W = Math.max(240, Math.floor(el.clientWidth)), H = 200, mE = 40, mD = 14, mT = 20, mB = 24, lw = W - mE - mD, n = g.pontos.length;
+  const vals = g.pontos.map(p => p.v), ex = eixoY(Math.min(...vals), Math.max(...vals), g.zero), barras = g.tipo === 'barras';
+  const y = v => Math.round((mT + (H - mT - mB) * (1 - (v - ex.base) / (ex.teto - ex.base))) * 10) / 10, yb = H - mB;
+  const x = i => Math.round((barras ? mE + lw * (i + .5) / n : n === 1 ? mE + lw / 2 : mE + lw * i / (n - 1)) * 10) / 10;
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">`;
+  for(let t = ex.base; t <= ex.teto + 1e-9; t += ex.passo) s += `<line class="g-grade" x1="${mE}" x2="${W - mD}" y1="${y(t)}" y2="${y(t)}"/><text class="g-tique" x="${mE - 6}" y="${y(t) + 4}" text-anchor="end">${compacto(t)}</text>`;
+  [...new Set([0, Math.floor((n - 1) / 2), n - 1])].forEach((i, k, l) => { s += `<text class="g-tique" x="${x(i)}" y="${H - 6}" text-anchor="${barras || (k > 0 && k < l.length - 1) ? 'middle' : k === 0 ? 'start' : 'end'}">${esc(g.pontos[i].eixo)}</text>`; });
+  const iMax = vals.indexOf(Math.max(...vals)), iRot = g.destaque === 'fim' ? n - 1 : iMax;
+  if(barras){
+    const w = Math.max(2, Math.min(24, lw / n - 2)); // barra fina, com folga de 2px pra vizinha
+    g.pontos.forEach((p, i) => { if(p.v <= 0) return; const x0 = x(i) - w / 2, x1 = x0 + w, yv = y(p.v), rr = Math.min(4, w / 2, yb - yv);
+      s += `<path class="g-barra" data-i="${i}" d="M${x0} ${yb}V${yv + rr}Q${x0} ${yv} ${x0 + rr} ${yv}H${x1 - rr}Q${x1} ${yv} ${x1} ${yv + rr}V${yb}Z"/>`; });
+  }else{
+    const linha = g.pontos.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p.v)}`).join('');
+    // a mancha embaixo da linha só quando o eixo começa no zero; num eixo cortado ela exagera o tamanho
+    s += `${g.zero ? `<path class="g-area" d="${linha}L${x(n - 1)} ${yb}L${x(0)} ${yb}Z"/>` : ''}<path class="g-linha" d="${linha}"/><circle class="g-ponto" cx="${x(iRot)}" cy="${y(vals[iRot])}" r="4"/>`;
+  }
+  if(vals[iRot] > 0 || !g.zero){ // um rótulo só: o pico (ou o último ponto), nunca um número em cada ponto
+    const xr = x(iRot), ancora = xr < mE + 30 ? 'start' : xr > W - mD - 30 ? 'end' : 'middle';
+    s += `<text class="g-rotulo" x="${xr}" y="${Math.max(12, y(vals[iRot]) - 8)}" text-anchor="${ancora}">${compacto(vals[iRot])}</text>`;
+  }
+  s += `<line class="g-mira" x1="0" x2="0" y1="${mT}" y2="${yb}" visibility="hidden"/><circle class="g-ponto g-foco" r="5" visibility="hidden"/></svg><div class="g-dica" hidden></div>`;
+  el.innerHTML = s;
+  const svg = el.firstChild, dica = el.lastChild, mira = svg.querySelector('.g-mira'), foco = svg.querySelector('.g-foco');
+  let atual = -1;
+  const esconder = () => { atual = -1; dica.hidden = true; mira.setAttribute('visibility', 'hidden'); foco.setAttribute('visibility', 'hidden'); svg.querySelectorAll('.g-barra.ativo').forEach(b => b.classList.remove('ativo')); };
+  const mostrar = i => {
+    i = Math.max(0, Math.min(n - 1, i)); if(i === atual) return; atual = i; const p = g.pontos[i];
+    svg.querySelectorAll('.g-barra').forEach(b => b.classList.toggle('ativo', Number(b.dataset.i) === i));
+    if(!barras){ mira.setAttribute('x1', x(i)); mira.setAttribute('x2', x(i)); mira.setAttribute('visibility', 'visible'); foco.setAttribute('cx', x(i)); foco.setAttribute('cy', y(p.v)); foco.setAttribute('visibility', 'visible'); }
+    dica.textContent = ''; // o valor na frente, o rótulo depois
+    const b = document.createElement('b'); b.textContent = `${num(p.v)} ${p.v === 1 ? g.unidade[0] : g.unidade[1]}`; dica.appendChild(b);
+    dica.appendChild(document.createTextNode(p.rotulo + (p.posts != null ? ` · ${plural(p.posts, 'post', 'posts')}` : '')));
+    dica.hidden = false;
+    const lar = dica.offsetWidth, topo = Math.max(0, y(p.v) - dica.offsetHeight - 10);
+    dica.style.left = Math.max(0, Math.min(W - lar, x(i) - lar / 2)) + 'px'; dica.style.top = topo + 'px';
+  };
+  const indice = ev => { const px = ev.clientX - el.getBoundingClientRect().left; return barras ? Math.floor((px - mE) / (lw / n)) : Math.round((px - mE) / (n === 1 ? 1 : lw / (n - 1))); };
+  el.onpointermove = el.onpointerdown = ev => mostrar(indice(ev));
+  el.onpointerleave = ev => { if(ev.pointerType === 'mouse') esconder(); };
+  el.onfocus = () => { if(atual < 0) mostrar(iRot); };
+  el.onblur = esconder;
+  el.onkeydown = ev => { if(ev.key === 'ArrowRight' || ev.key === 'ArrowLeft'){ ev.preventDefault(); mostrar((atual < 0 ? iRot : atual) + (ev.key === 'ArrowRight' ? 1 : -1)); } else if(ev.key === 'Escape') esconder(); };
+  el._esconder = esconder;
+}
+let tRedesenho;
+window.addEventListener('resize', () => { clearTimeout(tRedesenho); tRedesenho = setTimeout(desenharGraficos, 150); });
+document.addEventListener('pointerdown', ev => { document.querySelectorAll('[data-graf]').forEach(el => { if(!el.contains(ev.target) && el._esconder) el._esconder(); }); });
 
 // ====================== ajustes ======================
 function verAjustes(){
@@ -851,7 +1038,7 @@ function verAjustes(){
     <div class="cresce"><b>@${esc(c.username || c.displayName || '')}</b><small>${REDE[c.platform] || esc(c.platform)}</small></div>
     <span class="chip ${c.needsReconnection || c.isActive === false ? 'erro' : 'ok'}">${c.needsReconnection ? 'reconectar' : c.isActive === false ? 'desligada' : 'conectada'}</span></div>`).join('');
   $('#tela').innerHTML = `<div class="cab"><div><h1>Ajustes</h1></div></div>
-    <div class="cartao"><h3>Contas conectadas</h3>${contas || '<p style="color:var(--muted);margin-top:8px">Nenhuma conta de Instagram ou TikTok conectada na Zernio.</p>'}
+    <div class="cartao"><h3>Contas conectadas</h3>${contas || '<p style="color:var(--muted);margin-top:8px">Nenhuma conta de Instagram, Threads ou TikTok conectada na Zernio.</p>'}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="bt" href="https://zernio.com" target="_blank" rel="noopener">Abrir a Zernio ↗</a><button class="bt leve" data-a="recarregar">Atualizar</button></div>
       <p style="color:var(--muted);font-size:13px;margin-top:10px">Para conectar ou reconectar uma conta, use a Zernio. Depois toque em Atualizar.</p></div>
     <div class="cartao"><h3>Regras do Instagram que vale saber</h3>
@@ -876,7 +1063,7 @@ function fecharFolha(){ $('#folha').hidden = true; $('#folha-corpo').innerHTML =
 const ACAO = {
   aba: el => irPara(el.dataset.id),
   fechar: fecharFolha,
-  recarregar: () => { E.autos = E.posts = E.analises = E.postsIg = null; iniciar(); },
+  recarregar: () => { E.autos = E.posts = E.postsIg = null; E.dash = {}; iniciar(); },
   atualizar: () => ({automacoes:verAutomacoes, posts:verPosts, resultados:verResultados})[E.aba](true),
   sair: async () => { await sb.auth.signOut(); },
   'trocar-chave': () => telaConectar('', true),
@@ -932,7 +1119,8 @@ document.addEventListener('change', async ev => {
   else if(t.name === 'p-quando') pintarQuando();
   else if(t.id === 'p-ig' || t.id === 'p-tt') pintarRedes();
   else if(t.id === 'p-arquivo' && t.files && t.files.length) subirArquivos(t.files);
-  else if(t.name === 'r-mes'){ E.mes = Number(t.value); verResultados(); }
+  else if(t.name === 'r-rede'){ E.rede = t.value; verResultados(); }
+  else if(t.name === 'r-dias'){ E.dias = Number(t.value); verResultados(); }
 });
 document.addEventListener('input', ev => {
   if(ev.target.id === 'f-dm' || ev.target.id === 'f-bt') contarDm();
@@ -956,7 +1144,7 @@ document.addEventListener('error', ev => {
 document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('#folha').hidden) fecharFolha(); });
 $('#folha').addEventListener('click', ev => { if(ev.target.id === 'folha' && !(E.form && E.form.tipo)) fecharFolha(); });
 
-if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = E.analises = null; telaLogin(); } });
+if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = null; E.dash = {}; telaLogin(); } });
 iniciar();
 </script>
 </body></html>
