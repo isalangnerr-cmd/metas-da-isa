@@ -160,6 +160,8 @@ legend{padding:0 6px}
 .marcar{display:flex;gap:10px;align-items:flex-start;font-size:14px}
 .marcar input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--cereja);flex:none}
 .escolhido{display:flex;gap:10px;align-items:center}
+.escolhido .bt.leve{padding:4px 10px;min-height:34px}
+#p-midia{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .escolhido .cresce{flex:1;min-width:0}
 .escolhido .cresce span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--muted)}
 .grade-posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:300px;overflow-y:auto}
@@ -257,7 +259,8 @@ function explica(e){
     case 'chave_invalida': return 'Essa chave não parece certa. Copie de novo na Zernio.';
     case 'chave_recusada': return 'A Zernio recusou essa chave. Copie de novo, sem espaços.';
     case 'zernio_fora': return 'A Zernio não respondeu agora. Tenta de novo em um minuto.';
-    case 'upload': return 'O envio do arquivo falhou. Tenta de novo ou cole um link do vídeo.';
+    case 'upload': return 'O envio do arquivo falhou. Tenta de novo ou cole um link do arquivo.';
+    case 'arquivo': return 'Esse tipo de arquivo não é aceito. Use vídeo MP4 ou MOV, ou imagem JPG ou PNG.';
     case 'zernio':
       if(e.status === 401) return 'A Zernio recusou a chave guardada. Troque a chave em Ajustes.';
       if(e.codigo === 'TOKEN_EXPIRED' || e.codigo === 'ACCOUNT_DISCONNECTED') return 'A conta desconectou da Zernio. Abra a Zernio e conecte de novo.';
@@ -575,7 +578,7 @@ async function verPosts(recarregar){
     carregando('Programar posts', sub);
     try{
       const pega = (status, ordem) => z('GET', '/v1/posts', {status, limit:30, sortBy:ordem});
-      const [s, d, p, f, pa, lim] = await Promise.all([pega('scheduled', 'scheduled-asc'), pega('draft', 'created-desc'), pega('published', 'scheduled-desc'),
+      const [s, d, p, f, pa, lim] = await Promise.all([pega('scheduled', 'scheduled-asc'), pega('draft', 'scheduled-asc'), pega('published', 'scheduled-desc'),
         pega('failed', 'scheduled-desc'), pega('partial', 'scheduled-desc'),
         E.ig ? z('GET', `/v1/accounts/${E.ig._id}/instagram/publishing-limit`).catch(() => null) : null]);
       const total = r => (r.pagination && r.pagination.total) || (r.posts || []).length;
@@ -589,11 +592,11 @@ async function verPosts(recarregar){
   let ultimoDia = '', html = '';
   for(const p of lista){
     const quando = p.scheduledFor ? new Date(p.scheduledFor) : null, ok = quando && !isNaN(quando);
-    if(E.subaba !== 'draft' && ok && diaChave(quando) !== ultimoDia){
+    if(ok && diaChave(quando) !== ultimoDia){
       ultimoDia = diaChave(quando); const nd = nomeDia(quando);
       html += `<div class="dia">${esc(nd.nome)}${nd.rel ? `<small>${nd.rel}</small>` : ''}</div>`;
     }
-    const m = (p.mediaItems || [])[0], ig = alvo(p, 'instagram');
+    const m = (p.mediaItems || [])[0], nMidias = (p.mediaItems || []).length, ig = alvo(p, 'instagram');
     const mini = miniatura(m);
     const redes = (p.platforms || []).map(x => {
       const st = x.status === 'published' ? ['publicado','ok'] : x.status === 'failed' ? ['erro','erro'] : p.status === 'draft' ? ['rascunho',''] : ['programado','creme'];
@@ -603,8 +606,8 @@ async function verPosts(recarregar){
     const falhas = (p.platforms || []).filter(x => x.status === 'failed' && x.errorMessage).map(x => `${REDE[x.platform] || x.platform}: ${x.errorMessage}`);
     const aberto = p.status === 'scheduled' || p.status === 'draft';
     html += `<article class="cartao post">
-      <div class="hora">${ok && E.subaba !== 'draft' ? quando.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '—'}</div>${mini}
-      <div style="min-width:0"><div class="txt">${esc(p.content || 'Sem legenda')}</div><div class="chips">${redes}</div>
+      <div class="hora">${ok ? quando.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '—'}</div>${mini}
+      <div style="min-width:0"><div class="txt">${esc(p.content || 'Sem legenda')}</div><div class="chips">${redes}${nMidias > 1 ? `<span class="chip">carrossel · ${nMidias}</span>` : ''}${p.status === 'draft' && !nMidias ? '<span class="chip erro">falta a imagem</span>' : ''}</div>
         ${falhas.length ? `<div class="falha">${esc(curto(falhas.join(' · '), 220))}</div>` : ''}</div>
       <div class="acoes">
         ${ig && (aberto || ig.platformPostId) ? `<button class="bt forte" data-a="auto-do-post" data-id="${esc(p._id)}">+ Automação</button>` : ''}
@@ -635,15 +638,16 @@ const PRIV = {PUBLIC_TO_EVERYONE:'Todo mundo', MUTUAL_FOLLOW_FRIENDS:'Amigos', F
 function abrirFormPost(p, copia){
   // p = post existente (editar ou duplicar); copia = true quando é duplicar
   const editando = p && !copia;
-  const m = p && (p.mediaItems || [])[0];
-  E.form = {tipo:'post', id:editando ? p._id : null, midia:m && link(m.url) ? {url:m.url, type:m.type} : null, subindo:false};
+  const midias = ((p && p.mediaItems) || []).filter(m => link(m.url)).map(m => ({url:m.url, type:m.type}));
+  E.form = {tipo:'post', id:editando ? p._id : null, midias, subindo:null};
   const tIg = p ? alvo(p, 'instagram') : null, tTt = p ? alvo(p, 'tiktok') : null;
   const dIg = (tIg && tIg.platformSpecificData) || {}, dTt = (tTt && tTt.platformSpecificData) || {};
   let quando = p && p.scheduledFor && editando ? new Date(p.scheduledFor) : null;
-  if(!quando || isNaN(quando) || quando < new Date()){ quando = new Date(); quando.setDate(quando.getDate() + 1); quando.setHours(10, 0, 0, 0); }
-  const rascunho = editando && p.status === 'draft';
+  const temData = quando && !isNaN(quando) && quando > new Date();
+  if(!temData){ quando = new Date(); quando.setDate(quando.getDate() + 1); quando.setHours(10, 0, 0, 0); }
+  const rascunho = editando && p.status === 'draft' && !temData; // rascunho que já tem data futura abre pronto pra programar
   abrirFolha(editando ? 'Editar post' : 'Novo post', `
-    <fieldset><legend>Vídeo ou imagem</legend>
+    <fieldset><legend>Vídeo ou imagens</legend>
       <div id="p-midia"></div>
     </fieldset>
     <label class="campo"><span>Legenda</span><textarea id="p-legenda" style="min-height:120px" placeholder="Escreva a legenda com as hashtags">${esc(p ? p.content || '' : '')}</textarea></label>
@@ -669,17 +673,21 @@ function abrirFormPost(p, copia){
     `<button class="bt" data-a="fechar">Cancelar</button><button class="bt forte" data-a="salvar-post" id="p-salvar">Programar</button>`);
   pintarMidia(); pintarQuando(); pintarRedes(); carregarPrivTt();
 }
+const ehVideo = m => m.type === 'video' || EH_VIDEO.test(m.url || '');
+const MAX_MIDIAS = 10; // limite de um carrossel do Instagram
 function pintarMidia(){
-  const cx = $('#p-midia'); if(!cx) return; const f = E.form;
-  if(f.subindo){ cx.innerHTML = `<small id="p-sub-txt">Enviando o arquivo…</small><div class="barra"><i id="p-sub-barra"></i></div>`; return; }
-  if(f.midia){
-    const video = f.midia.type === 'video' || EH_VIDEO.test(f.midia.url);
-    cx.innerHTML = `<div class="escolhido">${miniatura(f.midia)}
-      <div class="cresce"><b>${video ? 'Vídeo pronto' : 'Arquivo pronto'}</b><span>${esc(f.midia.nome || curto(f.midia.url, 60))}</span></div><button class="bt" data-a="tirar-midia">Trocar</button></div>`; return;
-  }
-  cx.innerHTML = `<label class="bt forte" style="justify-self:start">Escolher do aparelho<input type="file" id="p-arquivo" accept="video/*,image/*" hidden></label>
-    <label class="campo"><span>ou cole um link</span><input type="url" id="p-link" placeholder="https://drive.google.com/..." inputmode="url">
+  const cx = $('#p-midia'); if(!cx) return; const f = E.form, n = f.midias.length;
+  const lista = f.midias.map((m, i) => `<div class="escolhido">${miniatura(m)}
+      <div class="cresce"><b>${n > 1 ? `${i + 1} de ${n}` : ehVideo(m) ? 'Vídeo pronto' : 'Imagem pronta'}</b><span>${esc(m.nome || curto(m.url, 50))}</span></div>
+      ${n > 1 ? `<button class="bt leve" data-a="mover-midia" data-i="${i}" data-para="-1" ${i === 0 ? 'disabled' : ''} aria-label="Mover para antes">↑</button><button class="bt leve" data-a="mover-midia" data-i="${i}" data-para="1" ${i === n - 1 ? 'disabled' : ''} aria-label="Mover para depois">↓</button>` : ''}
+      <button class="bt leve perigo" data-a="tirar-midia" data-i="${i}" aria-label="Tirar este arquivo">✕</button></div>`).join('');
+  const enviando = f.subindo ? `<small id="p-sub-txt">Enviando ${f.subindo.i} de ${f.subindo.n}…</small><div class="barra"><i id="p-sub-barra"></i></div>` : '';
+  const escolher = f.subindo || n >= MAX_MIDIAS ? '' : `<label class="bt ${n ? '' : 'forte'}" style="justify-self:start">${n ? '+ Adicionar mais' : 'Escolher do aparelho'}<input type="file" id="p-arquivo" accept="video/*,image/*" multiple hidden></label>`;
+  const porLink = n || f.subindo ? '' : `<label class="campo"><span>ou cole um link</span><input type="url" id="p-link" placeholder="https://drive.google.com/..." inputmode="url">
     <small>Serve link do Google Drive compartilhado com "qualquer pessoa com o link".</small></label>`;
+  const dica = n > 1 ? `<small>Carrossel com ${n} arquivos, nessa ordem. Use as setas pra arrumar.</small>`
+    : n === 0 && !f.subindo ? `<small>Pra carrossel, escolha várias imagens de uma vez (até ${MAX_MIDIAS}).</small>` : '';
+  cx.innerHTML = lista + enviando + escolher + dica + porLink;
 }
 function pintarQuando(){
   const q = marcado('p-quando'); if(!q) return;
@@ -702,45 +710,67 @@ async function carregarPrivTt(){
   s2.innerHTML = E.privTt.map(v => `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(PRIV[v] || v)}</option>`).join('');
 }
 const TIPOS_OK = ['image/jpeg','image/jpg','image/png','image/webp','image/gif','video/mp4','video/mpeg','video/quicktime','video/avi','video/x-msvideo','video/webm','video/x-m4v'];
-async function subirArquivo(arq){
-  const f = E.form;
+// PNG e WebP viram JPG antes de subir: o Instagram só publica JPG, e imagem gerada por IA costuma vir em PNG.
+async function paraJpeg(arq){
+  if(!/^image\/(png|webp)$/.test(arq.type) || !window.createImageBitmap) return arq;
+  try{
+    const bmp = await createImageBitmap(arq), esc = Math.min(1, 1440 / bmp.width);
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * esc); cv.height = Math.round(bmp.height * esc);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92));
+    if(!blob) return arq;
+    return new File([blob], arq.name.replace(/\.[^.]+$/, '') + '.jpg', {type:'image/jpeg'});
+  }catch(_){ return arq; }
+}
+async function subirUm(arq, aoProgresso){
   let tipo = arq.type;
   if(!tipo){ const ext = (arq.name.split('.').pop() || '').toLowerCase(); tipo = ({mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp'})[ext] || ''; }
-  if(!TIPOS_OK.includes(tipo)){ aviso('Esse tipo de arquivo não é aceito. Use vídeo MP4 ou MOV, ou imagem JPG ou PNG.', true); return; }
-  f.subindo = true; pintarMidia();
-  try{
-    const pre = await z('POST', '/v1/media/presign', null, {filename:arq.name, contentType:tipo, size:arq.size});
-    if(!pre.uploadUrl || !pre.publicUrl) throw {tipo:'upload'};
-    await new Promise((ok, erro) => {
-      const x = new XMLHttpRequest(); x.open('PUT', pre.uploadUrl); x.setRequestHeader('Content-Type', tipo);
-      x.upload.onprogress = ev => { if(!ev.lengthComputable) return; const pc = Math.round(ev.loaded / ev.total * 100);
-        const b = $('#p-sub-barra'), t = $('#p-sub-txt'); if(b) b.style.width = pc + '%'; if(t) t.textContent = `Enviando o arquivo… ${pc}%`; };
-      x.onload = () => x.status < 300 ? ok() : erro({tipo:'upload', status:x.status});
-      x.onerror = () => erro({tipo:'upload'}); x.send(arq);
-    });
-    if(E.form !== f) return;
-    f.midia = {url:pre.publicUrl, type:tipo.startsWith('video') ? 'video' : 'image', nome:arq.name};
-  }catch(e){ falhou(e); }
-  finally{ f.subindo = false; if(E.form === f) pintarMidia(); }
+  if(!TIPOS_OK.includes(tipo)) throw {tipo:'arquivo'};
+  arq = await paraJpeg(arq); if(arq.type) tipo = arq.type;
+  const pre = await z('POST', '/v1/media/presign', null, {filename:arq.name, contentType:tipo, size:arq.size});
+  if(!pre.uploadUrl || !pre.publicUrl) throw {tipo:'upload'};
+  await new Promise((ok, erro) => {
+    const x = new XMLHttpRequest(); x.open('PUT', pre.uploadUrl); x.setRequestHeader('Content-Type', tipo);
+    x.upload.onprogress = ev => { if(ev.lengthComputable) aoProgresso(Math.round(ev.loaded / ev.total * 100)); };
+    x.onload = () => x.status < 300 ? ok() : erro({tipo:'upload', status:x.status});
+    x.onerror = () => erro({tipo:'upload'}); x.send(arq);
+  });
+  return {url:pre.publicUrl, type:tipo.startsWith('video') ? 'video' : 'image', nome:arq.name};
+}
+async function subirArquivos(escolhidos){
+  const f = E.form; let arqs = Array.from(escolhidos);
+  const vagas = MAX_MIDIAS - f.midias.length;
+  if(arqs.length > vagas){ aviso(`Um carrossel aceita até ${MAX_MIDIAS} arquivos. Fiquei com os ${vagas} primeiros.`, true); arqs = arqs.slice(0, vagas); }
+  for(let i = 0; i < arqs.length; i++){
+    f.subindo = {i:i + 1, n:arqs.length}; pintarMidia();
+    try{
+      const m = await subirUm(arqs[i], pc => { const b = $('#p-sub-barra'), t = $('#p-sub-txt'); if(b) b.style.width = pc + '%'; if(t) t.textContent = `Enviando ${i + 1} de ${arqs.length}… ${pc}%`; });
+      if(E.form !== f) return;
+      f.midias.push(m);
+    }catch(e){ falhou(e); break; }
+  }
+  f.subindo = null; if(E.form === f) pintarMidia();
 }
 async function salvarPost(bt){
-  const f = E.form; if(f.subindo) return erroForm('Espera o arquivo terminar de enviar.');
+  const f = E.form; if(f.subindo) return erroForm('Espera os arquivos terminarem de enviar.');
   const q = marcado('p-quando'), legenda = $('#p-legenda').value.trim();
   const ig = $('#p-ig') && $('#p-ig').checked, tt = $('#p-tt') && $('#p-tt').checked;
-  let midia = f.midia;
-  if(!midia){
+  let midias = f.midias.slice();
+  if(!midias.length){
     const l = ($('#p-link') || {}).value || '';
     if(l.trim()){
       if(!/^https:\/\/\S+\.\S+/i.test(l.trim())) return erroForm('O link do arquivo precisa começar com https://');
-      midia = {url:l.trim()};
-      if(EH_VIDEO.test(l)) midia.type = 'video'; else if(EH_IMG.test(l)) midia.type = 'image';
+      const m = {url:l.trim()};
+      if(EH_VIDEO.test(l)) m.type = 'video'; else if(EH_IMG.test(l)) m.type = 'image';
+      midias = [m];
     }
   }
   if(q !== 'rascunho'){
     if(!ig && !tt) return erroForm('Marque pelo menos uma rede.');
-    if(!midia) return erroForm('Escolha o vídeo ou a imagem do post.');
-  }else if(!legenda && !midia) return erroForm('Escreva a legenda ou escolha um arquivo pra salvar o rascunho.');
-  const c = {content:legenda, mediaItems:midia ? [midia.type ? {type:midia.type, url:midia.url} : {url:midia.url}] : [], platforms:[], timezone:fuso()};
+    if(!midias.length) return erroForm('Escolha o vídeo ou as imagens do post.');
+    if(tt && midias.length > 1 && midias.some(ehVideo)) return erroForm('O TikTok não aceita carrossel com vídeo. Deixe só imagens, ou desmarque o TikTok.');
+  }else if(!legenda && !midias.length) return erroForm('Escreva a legenda ou escolha um arquivo pra salvar o rascunho.');
+  const c = {content:legenda, mediaItems:midias.map(m => m.type ? {type:m.type, url:m.url} : {url:m.url}), platforms:[], timezone:fuso()};
   if(ig){ const alvoIg = {platform:'instagram', accountId:E.ig._id}, pc = $('#p-pc').value.trim(); if(pc) alvoIg.platformSpecificData = {firstComment:pc}; c.platforms.push(alvoIg); }
   if(tt){
     c.platforms.push({platform:'tiktok', accountId:E.tt._id});
@@ -880,7 +910,8 @@ const ACAO = {
                                           : {modo:'post', platformPostId:'', postId:p._id, titulo, foto:''});
   },
   'salvar-post': el => salvarPost(el),
-  'tirar-midia': () => { E.form.midia = null; pintarMidia(); }
+  'tirar-midia': el => { E.form.midias.splice(Number(el.dataset.i), 1); pintarMidia(); },
+  'mover-midia': el => { const l = E.form.midias, i = Number(el.dataset.i), j = i + Number(el.dataset.para); if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; pintarMidia(); }
 };
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if(!el || el.disabled) return;
@@ -900,7 +931,7 @@ document.addEventListener('change', async ev => {
   else if(t.id === 'f-modo') pintarErros();
   else if(t.name === 'p-quando') pintarQuando();
   else if(t.id === 'p-ig' || t.id === 'p-tt') pintarRedes();
-  else if(t.id === 'p-arquivo' && t.files && t.files[0]) subirArquivo(t.files[0]);
+  else if(t.id === 'p-arquivo' && t.files && t.files.length) subirArquivos(t.files);
   else if(t.name === 'r-mes'){ E.mes = Number(t.value); verResultados(); }
 });
 document.addEventListener('input', ev => {
