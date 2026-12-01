@@ -36,7 +36,7 @@ export function reminderEvents(tasks: Task[], records: ChildRecord[], messages: 
     dates.forEach((d, i) => out.push(base(`health:${r.id}:${i}`, d, {
       title: `${i ? 'Próxima: ' : ''}${r.title}${name ? ` · ${name}` : ''}`, all_day: !(i === 0 && r.time), start_time: i === 0 ? r.time || null : null,
       category: 'x-cuidados', color: '#E0457B', participants: who ? [who.id] : [],
-      virtual: { kind: 'health', link: '/mini-player?tab=cuidados', label: CHILD_KINDS[r.kind].label },
+      virtual: { kind: 'health', link: `/mini-player?tab=cuidados&tipo=${r.kind}`, label: CHILD_KINDS[r.kind].label },
     })));
   }
   for (const m of messages) {
