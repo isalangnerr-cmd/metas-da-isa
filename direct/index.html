@@ -729,7 +729,7 @@ function abrirFormPost(p, copia){
   pintarMidia(); pintarQuando(); pintarRedes(); carregarPrivTt();
 }
 const ehVideo = m => m.type === 'video' || EH_VIDEO.test(m.url || '');
-const MAX_MIDIAS = 10; // limite de um carrossel do Instagram
+const MAX_MIDIAS = 15; // pedido da Isa. O Instagram e o Threads aceitam até 20 por carrossel; o TikTok, até 35 fotos
 function pintarMidia(){
   const cx = $('#p-midia'); if(!cx) return; const f = E.form, n = f.midias.length;
   const lista = f.midias.map((m, i) => `<div class="escolhido">${miniatura(m)}
@@ -826,6 +826,7 @@ async function salvarPost(bt){
     if(!midias.length && (ig || tt)) return erroForm('Escolha o vídeo ou as imagens do post.');
     if(!midias.length && !legenda) return erroForm('Escreva o texto do post.');
     if(tt && midias.length > 1 && midias.some(ehVideo)) return erroForm('O TikTok não aceita carrossel com vídeo. Deixe só imagens, ou desmarque o TikTok.');
+    if(th && midias.length > 10 && midias.some(ehVideo)) return erroForm('No Threads, carrossel com vídeo aceita até 10 arquivos. Tire alguns, ou desmarque o Threads.');
   }else if(!legenda && !midias.length) return erroForm('Escreva a legenda ou escolha um arquivo pra salvar o rascunho.');
   const c = {content:legenda, mediaItems:midias.map(m => m.type ? {type:m.type, url:m.url} : {url:m.url}), platforms:[], timezone:fuso()};
   if(ig){ const alvoIg = {platform:'instagram', accountId:E.ig._id}, pc = $('#p-pc').value.trim(); if(pc) alvoIg.platformSpecificData = {firstComment:pc}; c.platforms.push(alvoIg); }
