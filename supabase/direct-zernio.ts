@@ -10,6 +10,7 @@
 //   { acao: "status" }                          -> diz se a chave está guardada e se a Zernio aceita ela
 //   { acao: "chave", chave: "sk_..." }          -> confere a chave na Zernio e guarda
 //   { acao: "api", metodo, caminho, query, corpo } -> repassa pra Zernio (só os caminhos da lista ROTAS)
+//   { acao: "quem" }                            -> só confirma que o login pode usar o painel (a função direct-ia usa isso)
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_PUBLICA = "sb_publishable_BuWlm09MZg6kgfcoqhpBpQ_OMkEsxGX"; // a mesma chave pública que o app usa
@@ -133,6 +134,7 @@ Deno.serve(async (req) => {
     if (!donos.includes(user.id)) return json({ erro: "sem_acesso" }, 403);
 
     const p = await req.json().catch(() => ({}));
+    if (p.acao === "quem") return json({ ok: true });
     const chave = Deno.env.get("ZERNIO_API_KEY") || cfg.zernio_api_key || "";
 
     if (p.acao === "chave") {

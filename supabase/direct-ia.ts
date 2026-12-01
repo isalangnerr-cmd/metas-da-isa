@@ -2,33 +2,22 @@
 // O painel manda o comentário e o post; a função devolve 3 respostas curtas pra ela escolher, editar e enviar.
 // Nada é publicado aqui: quem envia é ela, pelo painel.
 //
-// Publicar: função "direct-ia" no projeto uptoisa, com verify_jwt desligado (o login é conferido aqui dentro).
+// Publicar: função "direct-ia" no projeto do Supabase que tem a chave do Claude (hoje, o do Roda do Tempo, igual à metas-ia),
+// com verify_jwt desligado. Ela não guarda nada e não toca no app nem nas tabelas daquele projeto.
 // Segredo necessário: ANTHROPIC_API_KEY (Supabase > Edge Functions > Secrets). Sem ele a função responde "sem_chave"
 // e o painel segue funcionando, só sem o botão de sugerir.
-// Quem pode usar: os mesmos usuários do painel (config.direct_usuarios).
+// Quem pode usar: quem o painel deixa entrar. Quem confere é a função do painel (direct-zernio, ação "quem"),
+// que olha o login e a lista config.direct_usuarios lá no projeto uptoisa.
 //
 // Pedido (POST, com o login do app no Authorization):
 //   { acao: "sugerir", rede: "instagram" | "threads", post: "...", comentario: "...", autor: "..." } -> { sugestoes: [3 textos] }
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 
-const SB_URL = Deno.env.get("SUPABASE_URL")!;
-const SB_PUBLICA = "sb_publishable_BuWlm09MZg6kgfcoqhpBpQ_OMkEsxGX"; // a mesma chave pública que o app usa
+const PAINEL = "https://oojnqitywbasfxuispiw.supabase.co/functions/v1/direct-zernio";
 const MODELO = "claude-opus-5-5";
 
 // deno-lint-ignore no-explicit-any
 type A = any;
-
-function chaveServidor(): string {
-  const antiga = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (antiga) return antiga;
-  const novas = Deno.env.get("SUPABASE_SECRET_KEYS");
-  if (novas) {
-    const obj = JSON.parse(novas);
-    const primeira = obj.default ?? Object.values(obj)[0];
-    if (primeira) return primeira as string;
-  }
-  throw new Error("Chave de servidor do Supabase não encontrada");
-}
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -38,21 +27,18 @@ const cors = {
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-async function usuario(auth: string): Promise<A | null> {
-  if (!/^Bearer\s+\S+/.test(auth)) return null;
-  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_PUBLICA, Authorization: auth } });
-  if (!r.ok) return null;
-  const u = await r.json().catch(() => null);
-  return u && u.id ? u : null;
-}
-async function donos(): Promise<string[]> {
-  const k = chaveServidor();
-  const r = await fetch(`${SB_URL}/rest/v1/config?select=valor&chave=eq.direct_usuarios`, {
-    headers: { apikey: k, Authorization: `Bearer ${k}` },
+// Pergunta ao painel se esse login pode usar. Qualquer resposta que não seja um "sim" claro barra o pedido.
+async function acesso(auth: string): Promise<"ok" | "login" | "sem_acesso" | "falha"> {
+  if (!/^Bearer\s+\S+/.test(auth)) return "login";
+  const r = await fetch(PAINEL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: auth },
+    body: JSON.stringify({ acao: "quem" }),
   });
-  if (!r.ok) throw new Error(`config ${r.status}`);
-  const linhas: A[] = await r.json();
-  return String((linhas[0] || {}).valor || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (r.status === 401) return "login";
+  if (r.status === 403) return "sem_acesso";
+  const j = await r.json().catch(() => null);
+  return r.ok && j && j.ok === true ? "ok" : "falha";
 }
 
 const SCHEMA = {
@@ -91,9 +77,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ erro: "metodo" }, 405);
   try {
-    const user = await usuario(req.headers.get("Authorization") || "");
-    if (!user) return json({ erro: "login" }, 401);
-    if (!(await donos()).includes(user.id)) return json({ erro: "sem_acesso" }, 403);
+    const pode = await acesso(req.headers.get("Authorization") || "");
+    if (pode === "login") return json({ erro: "login" }, 401);
+    if (pode === "sem_acesso") return json({ erro: "sem_acesso" }, 403);
+    if (pode !== "ok") return json({ erro: "painel_fora" }, 502);
 
     const key = Deno.env.get("ANTHROPIC_API_KEY");
     if (!key) return json({ erro: "sem_chave" }, 503);
