@@ -865,8 +865,19 @@ async function ia(corpo){
   return j;
 }
 async function buscarComentarios(){
-  const r = await z('GET', '/v1/inbox/comments', {minComments:1, sortBy:'date', sortOrder:'desc', limit:15, view:'summary'});
-  const posts = (r.data || []).filter(p => !p.isAd && (p.platform === 'instagram' || p.platform === 'threads'));
+  // A Zernio corta a página ANTES de filtrar por "tem comentário": pedir "os 15 mais recentes com comentário"
+  // devolve só os comentados dentro dos 15 posts mais novos, e os de dias atrás somem. Por isso são dois pedidos:
+  // os mais comentados (essa ordem já traz os comentados na frente) e os 100 mais recentes, juntados aqui.
+  const pede = q => z('GET', '/v1/inbox/comments', {view:'summary', sortOrder:'desc', ...q}).then(v => ({ok:true, v}), e => ({ok:false, e}));
+  const [porComentarios, porData] = await Promise.all([pede({sortBy:'comments', limit:50, minComments:1}), pede({sortBy:'date', limit:100})]);
+  if(!porComentarios.ok && !porData.ok) throw porComentarios.e;
+  const vistos = new Set(), comentados = [];
+  for(const r of [porComentarios, porData]) for(const p of (r.ok ? r.v.data || [] : [])){
+    if(p.isAd || !(p.platform === 'instagram' || p.platform === 'threads') || !(Number(p.commentCount) > 0) || vistos.has(p.id)) continue;
+    vistos.add(p.id); comentados.push(p);
+  }
+  comentados.sort((a, b) => new Date(b.createdTime) - new Date(a.createdTime));
+  const posts = comentados.slice(0, MAX_POSTS_COM);
   const itens = []; let falhas = 0;
   for(let i = 0; i < posts.length; i += 5){ // de 5 em 5, pra não disparar tudo de uma vez
     await Promise.all(posts.slice(i, i + 5).map(async p => {
@@ -881,8 +892,9 @@ async function buscarComentarios(){
     }));
   }
   itens.sort((a, b) => new Date(b.c.createdTime) - new Date(a.c.createdTime));
-  return {itens, falhas, mais:!!(r.pagination && r.pagination.hasMore)};
+  return {itens, falhas, mais:comentados.length > posts.length};
 }
+const MAX_POSTS_COM = 30; // quantos posts comentados o painel abre de cada vez
 const LIMITE_RESP = {threads:500, instagram:2200};
 async function verComentarios(recarregar){
   const sub = 'Quem comentou nos seus posts do Instagram e do Threads. Responder rápido ajuda o post a andar.';
@@ -914,7 +926,7 @@ async function verComentarios(recarregar){
       <label><input type="radio" name="c-filtro" value="todos" ${E.filtroCom === 'todos' ? 'checked' : ''}><span>Todos · ${num(todos.length)}</span></label></div></div>
     ${E.coment.falhas ? `<div class="nota">Não consegui ler os comentários de ${plural(E.coment.falhas, 'post', 'posts')}. Toque em Atualizar pra tentar de novo.</div>` : ''}
     ${cartoes || `<div class="vazio"><b>${E.filtroCom === 'todos' ? 'Nenhum comentário ainda' : 'Tudo respondido'}</b>${E.filtroCom === 'todos' ? 'Quando alguém comentar num post seu, aparece aqui.' : 'Quando chegar comentário novo, ele aparece aqui.'}</div>`}
-    <small style="color:var(--muted)">Mostra os comentários dos ${E.coment.mais ? '15 posts comentados mais recentes' : 'posts que têm comentário'}. Comentar no post de outras pessoas não dá pra fazer por aqui: a ligação oficial só deixa responder nos seus.</small>`;
+    <small style="color:var(--muted)">Mostra os comentários dos ${E.coment.mais ? MAX_POSTS_COM + ' posts comentados mais recentes' : 'seus posts que têm comentário'}. Comentar no post de outras pessoas não dá pra fazer por aqui: a ligação oficial só deixa responder nos seus.</small>`;
   const t = $('.com-resp'); if(t) t.focus();
 }
 const acharCom = id => ((E.coment || {}).itens || []).find(x => x.c.id === id);
