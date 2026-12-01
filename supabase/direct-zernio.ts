@@ -94,6 +94,10 @@ const ROTAS: [string, RegExp][] = [
   ["POST", new RegExp(`^/v1/posts/${ID}/retry$`)],
   ["POST", /^\/v1\/media\/presign$/],
   ["GET", /^\/v1\/analytics$/],
+  // métricas (aba Métricas do painel)
+  ["GET", /^\/v1\/analytics\/daily-metrics$/],
+  ["GET", /^\/v1\/analytics\/instagram\/account-insights$/],
+  ["GET", /^\/v1\/accounts\/follower-stats$/],
 ];
 const permitido = (metodo: string, caminho: string) => ROTAS.some(([m, re]) => m === metodo && re.test(caminho));
 

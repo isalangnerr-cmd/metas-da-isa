@@ -10,7 +10,7 @@ App da família (código em [`roda-do-tempo/`](roda-do-tempo/), versão publicad
 
 Painel das automações do direct da @uptoisa.achadinhos (pasta [`direct/`](direct/), publicado em `/direct/`):
 quem comenta a palavra no post recebe o link na DM e uma resposta pública, e os posts de Instagram e TikTok
-são programados no mesmo lugar.
+são programados no mesmo lugar. A aba Métricas mostra os números do Instagram e do Threads (seguidores, alcance, visualizações, interações e os posts mais vistos) em 7, 30 ou 90 dias.
 
 - Quem conversa com o Instagram e o TikTok é a [Zernio](https://zernio.com). O painel fala com ela pela função
   [`supabase/direct-zernio.ts`](supabase/direct-zernio.ts) (projeto uptoisa, `verify_jwt` desligado, login conferido dentro da função).
