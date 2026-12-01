@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { getStore, useTable } from '@/data/store';
 import { useMembers, useMe } from '@/data/session';
 import type { ChildRecord, ChildRecordKind, Member, Memory } from '@/data/types';
+import type { IconName } from '@/components/icons';
 import { Empty, Field, Icon, Modal, PageHeader, Panel, Segmented, useUI } from '@/components/ui';
 import { ImagePicker, Photo, safeUrl } from '@/components/forms';
 import { MemberAvatar } from '@/components/Avatar';
@@ -111,48 +112,100 @@ function Timeline({ kid }: { kid: Member }) {
 }
 
 const CARE_KINDS: ChildRecordKind[] = ['consult', 'vaccine', 'growth', 'food', 'sleep', 'school', 'medicine', 'reminder'];
+const CARE_PLURAL: Record<string, string> = {
+  consult: 'Consultas', vaccine: 'Vacinas', growth: 'Peso e altura', food: 'Alimentação', sleep: 'Sono',
+  school: 'Escola', medicine: 'Medicamentos', reminder: 'Lembretes',
+};
+const addLabel = (k: ChildRecordKind) => `Adicionar ${CHILD_KINDS[k].label.toLowerCase()}`;
+
 function Care({ kid }: { kid: Member }) {
   const recs = useTable('child_records');
-  const [kind, setKind] = useState<ChildRecordKind | 'all'>('all');
+  const [params, setParams] = useSearchParams();
+  const initial = params.get('tipo') as ChildRecordKind | null;
+  const [kind, setKindState] = useState<ChildRecordKind | 'all'>(initial && CARE_KINDS.includes(initial) ? initial : 'all');
+  const setKind = (k: ChildRecordKind | 'all') => {
+    setKindState(k);
+    params.set('tab', 'cuidados');
+    if (k === 'all') params.delete('tipo'); else params.set('tipo', k);
+    setParams(params, { replace: true });
+  };
   const [edit, setEdit] = useState<Partial<ChildRecord> | null>(null);
+  const [picker, setPicker] = useState(false);
   const mine = recs.filter((r) => r.member_id === kid.id && r.kind !== 'moment');
+  const counts = Object.fromEntries(CARE_KINDS.map((k) => [k, mine.filter((r) => r.kind === k).length]));
   const list = mine.filter((r) => kind === 'all' || r.kind === kind).sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''));
   const t = today();
-  const upcoming = mine.filter((r) => (r.date >= t && ['consult', 'vaccine', 'reminder', 'school'].includes(r.kind)) || (r.data?.next_date && r.data.next_date >= t)).sort((a, b) => (a.data?.next_date && a.date < t ? a.data.next_date : a.date).localeCompare(b.data?.next_date && b.date < t ? b.data.next_date : b.date));
+  const upcomingAll = mine.filter((r) => (r.date >= t && ['consult', 'vaccine', 'reminder', 'school', 'medicine'].includes(r.kind)) || (r.data?.next_date && r.data.next_date >= t));
+  const upcoming = upcomingAll.filter((r) => kind === 'all' || r.kind === kind)
+    .sort((a, b) => (a.data?.next_date && a.date < t ? a.data.next_date : a.date).localeCompare(b.data?.next_date && b.date < t ? b.data.next_date : b.date));
   const growth = mine.filter((r) => r.kind === 'growth').sort((a, b) => a.date.localeCompare(b.date));
   const last = growth[growth.length - 1];
+  const add = (k: ChildRecordKind) => { setPicker(false); setEdit({ kind: k, member_id: kid.id, date: today(), title: k === 'growth' ? 'Medição' : '' }); };
+  const chip = (k: ChildRecordKind | 'all', label: string, n: number, icon?: IconName) => (
+    <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
+      className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full border text-sm font-semibold transition-colors ${kind === k ? 'bg-ink text-panel border-ink' : 'bg-panel border-line text-ink hover:bg-panel2'}`}>
+      {icon && <Icon name={icon} size={14} />}{label}<span className={`text-xs font-bold ${kind === k ? 'opacity-80' : 'text-muted'}`}>{n}</span>
+    </button>
+  );
+  const showGrowth = kind === 'all' || kind === 'growth';
+  const showUpcoming = kind === 'all' || ['consult', 'vaccine', 'reminder', 'school', 'medicine'].includes(kind);
+
   return (
     <div className="space-y-4">
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
-        {CARE_KINDS.map((k) => <button key={k} className="px-box-flat p-3 flex items-center gap-2 text-left hover:bg-panel2" onClick={() => setEdit({ kind: k, member_id: kid.id, date: today(), title: k === 'growth' ? 'Medição' : '' })}><Icon name={CHILD_KINDS[k].icon} size={16} className="text-terra" /><span className="text-sm font-semibold">+ {CHILD_KINDS[k].label}</span></button>)}
+      <div className="flex items-center gap-2">
+        <div className="scroll-x flex gap-2 flex-1 pb-1" role="tablist" aria-label="Filtrar registros por tipo">
+          {chip('all', 'Todos', mine.length)}
+          {CARE_KINDS.map((k) => chip(k, CARE_PLURAL[k], counts[k], CHILD_KINDS[k].icon))}
+        </div>
       </div>
-      <div className="grid md:grid-cols-2 gap-4">
-        <Panel title="Próximos cuidados" icon="bell" tone="sun">
-          {upcoming.length ? <ul className="space-y-2">{upcoming.slice(0, 6).map((r) => { const d = r.date >= t ? r.date : r.data!.next_date!; return (
-            <li key={r.id}><button className="w-full text-left flex items-center gap-2" onClick={() => setEdit(r)}><Icon name={CHILD_KINDS[r.kind].icon} size={14} /><span className="flex-1 font-semibold text-sm">{r.title}</span><span className="text-xs text-muted">{relDay(d)}{r.time ? ` · ${r.time}` : ''}</span></button></li>
-          ); })}</ul> : <p className="text-sm text-muted">Nenhuma consulta, vacina ou lembrete futuro.</p>}
-        </Panel>
-        <Panel title="Crescimento" icon="up" tone="moss">
-          {last ? (
-            <div>
-              <div className="flex gap-6 mb-3">
-                {last.data?.weight != null && <div><div className="label">Peso</div><div className="h-pixel text-2xl">{String(last.data.weight).replace('.', ',')} kg</div></div>}
-                {last.data?.height != null && <div><div className="label">Altura</div><div className="h-pixel text-2xl">{String(last.data.height).replace('.', ',')} cm</div></div>}
-              </div>
-              <table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="font-normal">Data</th><th className="font-normal">Peso</th><th className="font-normal">Altura</th></tr></thead>
-                <tbody>{growth.slice(-6).reverse().map((g) => <tr key={g.id} className="border-t border-line/10"><td className="py-1">{fmtDate(g.date)}</td><td>{g.data?.weight != null ? `${String(g.data.weight).replace('.', ',')} kg` : '—'}</td><td>{g.data?.height != null ? `${String(g.data.height).replace('.', ',')} cm` : '—'}</td></tr>)}</tbody></table>
-            </div>
-          ) : <p className="text-sm text-muted">Registre peso e altura nas consultas para acompanhar aqui.</p>}
-        </Panel>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="h-pixel text-[18px] flex-1">{kind === 'all' ? 'Rotina e saúde' : CARE_PLURAL[kind]}</h2>
+        {kind === 'all'
+          ? <button className="btn-primary btn-sm" onClick={() => setPicker(true)}><Icon name="plus" size={12} />Novo registro</button>
+          : <button className="btn-primary btn-sm" onClick={() => add(kind)}><Icon name="plus" size={12} />{addLabel(kind)}</button>}
       </div>
-      <Panel title="Registros" icon="list" action={<select className="field w-auto min-h-[36px] py-1 text-sm" value={kind} onChange={(e) => setKind(e.target.value as any)} aria-label="Filtrar tipo"><option value="all">Todos</option>{CARE_KINDS.map((k) => <option key={k} value={k}>{CHILD_KINDS[k].label}</option>)}</select>}>
+
+      {(showUpcoming || showGrowth) && (
+        <div className={`grid gap-4 ${showUpcoming && showGrowth ? 'md:grid-cols-2' : ''}`}>
+          {showUpcoming && (
+            <Panel title={kind === 'all' ? 'Próximos cuidados' : `Próximas · ${CARE_PLURAL[kind].toLowerCase()}`} icon="bell" tone="sun">
+              {upcoming.length ? <ul className="space-y-2">{upcoming.slice(0, 6).map((r) => { const d = r.date >= t ? r.date : r.data!.next_date!; return (
+                <li key={r.id}><button className="w-full text-left flex items-center gap-2" onClick={() => setEdit(r)}><Icon name={CHILD_KINDS[r.kind].icon} size={14} /><span className="flex-1 font-semibold text-sm">{r.title}</span><span className="text-xs text-muted">{relDay(d)}{r.time && d === r.date ? ` · ${r.time}` : ''}</span></button></li>
+              ); })}</ul> : <p className="text-sm text-muted">Nada marcado para os próximos dias.</p>}
+            </Panel>
+          )}
+          {showGrowth && (
+            <Panel title="Crescimento" icon="up" tone="moss">
+              {last ? (
+                <div>
+                  <div className="flex gap-6 mb-3">
+                    {last.data?.weight != null && <div><div className="label">Peso</div><div className="h-pixel text-2xl">{String(last.data.weight).replace('.', ',')} kg</div></div>}
+                    {last.data?.height != null && <div><div className="label">Altura</div><div className="h-pixel text-2xl">{String(last.data.height).replace('.', ',')} cm</div></div>}
+                  </div>
+                  <table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="font-normal">Data</th><th className="font-normal">Peso</th><th className="font-normal">Altura</th></tr></thead>
+                    <tbody>{growth.slice(-6).reverse().map((g) => <tr key={g.id} className="border-t border-line/60"><td className="py-1">{fmtDate(g.date)}</td><td>{g.data?.weight != null ? `${String(g.data.weight).replace('.', ',')} kg` : '—'}</td><td>{g.data?.height != null ? `${String(g.data.height).replace('.', ',')} cm` : '—'}</td></tr>)}</tbody></table>
+                </div>
+              ) : <p className="text-sm text-muted">Registre peso e altura nas consultas para acompanhar aqui.</p>}
+            </Panel>
+          )}
+        </div>
+      )}
+
+      <Panel title={kind === 'all' ? 'Todos os registros' : `Histórico · ${CARE_PLURAL[kind].toLowerCase()}`} icon="list">
         {list.length ? <ul className="divide-y divide-line">{list.map((r) => (
           <li key={r.id}><button className="w-full text-left py-2 flex items-start gap-3" onClick={() => setEdit(r)}>
-            <span className="grid place-items-center w-8 h-8 rounded-lg border border-line bg-panel2 shrink-0"><Icon name={CHILD_KINDS[r.kind].icon} size={14} /></span>
-            <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{r.title}</span><span className="block text-xs text-muted">{CHILD_KINDS[r.kind].label} · {fmtDate(r.date)}{r.time ? ` ${r.time}` : ''}{r.data?.dose ? ` · ${r.data.dose}` : ''}</span>{r.description && <span className="block text-xs mt-1 line-clamp-2">{r.description}</span>}</span>
+            <span className="tile w-8 h-8 bg-panel2 text-muted"><Icon name={CHILD_KINDS[r.kind].icon} size={14} /></span>
+            <span className="flex-1 min-w-0"><span className="block font-semibold text-sm">{r.title}</span><span className="block text-xs text-muted">{kind === 'all' ? `${CHILD_KINDS[r.kind].label} · ` : ''}{fmtDate(r.date)}{r.time ? ` ${r.time}` : ''}{r.data?.dose ? ` · ${r.data.dose}` : ''}{r.data?.next_date ? ` · próxima ${fmtDate(r.data.next_date)}` : ''}</span>{r.description && <span className="block text-xs mt-1 line-clamp-2">{r.description}</span>}</span>
           </button></li>
-        ))}</ul> : <Empty icon="list" title="Sem registros" />}
+        ))}</ul> : <Empty icon={kind === 'all' ? 'list' : CHILD_KINDS[kind].icon} title={kind === 'all' ? 'Sem registros ainda' : `Nenhum registro de ${CARE_PLURAL[kind].toLowerCase()}`}
+          action={kind !== 'all' ? <button className="btn-ghost btn-sm" onClick={() => add(kind)}><Icon name="plus" size={12} />{addLabel(kind)}</button> : undefined} />}
       </Panel>
+
+      <Modal open={picker} onClose={() => setPicker(false)} title="Novo registro">
+        <div className="grid grid-cols-2 gap-2">
+          {CARE_KINDS.map((k) => <button key={k} className="px-box-flat p-3 flex items-center gap-2 text-left hover:bg-panel2" onClick={() => add(k)}><Icon name={CHILD_KINDS[k].icon} size={16} className="text-terra" /><span className="text-sm font-semibold">{CHILD_KINDS[k].label}</span></button>)}
+        </div>
+      </Modal>
       {edit && <RecordEditor rec={edit} onClose={() => setEdit(null)} />}
     </div>
   );
