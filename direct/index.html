@@ -48,7 +48,7 @@ img,video{max-width:100%}
 .rola{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .tela{max-width:860px;margin:0 auto;padding:18px 16px 28px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .abas{display:flex;border-top:2px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
-.abas button{flex:1;background:none;border:0;padding:9px 2px 8px;display:grid;justify-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.abas button{flex:1;min-width:0;background:none;border:0;padding:9px 2px 8px;display:grid;justify-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
 .abas button svg{width:22px;height:22px}
 .abas button[aria-current="page"]{color:var(--cereja)}
 .lado{display:none}
@@ -138,6 +138,15 @@ body[data-modo="fora"] .abas, body[data-modo="fora"] .topo .conta{display:none}
 .delta .sobe{color:var(--ok);font-weight:800}
 .delta .desce{color:var(--erro);font-weight:800}
 .filtros{display:flex;flex-wrap:wrap;gap:8px 16px}
+.com{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.com-topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.com-topo small,.com-post{color:var(--muted);font-size:12px}
+.com-txt{font-size:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+.com-post{overflow-wrap:anywhere}
+.com-caixa,.com-sug{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.com-sug{color:var(--muted);font-size:13px}
+.com-op{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:9px 12px;color:var(--ink);font-size:15px;cursor:pointer;overflow-wrap:anywhere}
+.com-op:hover{border-color:var(--creme)}
 .grade.seis{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:700px){.grade.seis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #dash{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;transition:opacity .15s}
@@ -247,7 +256,7 @@ ol.passos{margin:0;padding-left:20px;display:grid;gap:8px}
 'use strict';
 // ====================== ligação com o servidor ======================
 const SB_URL = 'https://oojnqitywbasfxuispiw.supabase.co', SB_KEY = 'sb_publishable_BuWlm09MZg6kgfcoqhpBpQ_OMkEsxGX';
-const FN = SB_URL + '/functions/v1/direct-zernio';
+const FN = SB_URL + '/functions/v1/direct-zernio', FN_IA = SB_URL + '/functions/v1/direct-ia';
 const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}) : null;
 
 const $ = s => document.querySelector(s);
@@ -258,7 +267,7 @@ const curto = (s, n = 90) => { s = String(s || '').replace(/\s+/g, ' ').trim(); 
 
 // E = tudo que a tela sabe no momento
 const E = { aba:'automacoes', ig:null, tt:null, th:null, rede:'instagram', dias:30, dash:{}, grafs:{}, contas:[], autos:null, postsIg:null, cursorIg:null, posts:null, subaba:'scheduled',
-            limiteIg:null, form:null, privTt:null };
+            limiteIg:null, form:null, privTt:null, coment:null, filtroCom:'pendentes', comAberto:null, semIa:false };
 
 async function fn(corpo){
   const {data:{session}} = await sb.auth.getSession();
@@ -290,6 +299,12 @@ function explica(e){
     case 'chave_invalida': return 'Essa chave não parece certa. Copie de novo na Zernio.';
     case 'chave_recusada': return 'A Zernio recusou essa chave. Copie de novo, sem espaços.';
     case 'zernio_fora': return 'A Zernio não respondeu agora. Tenta de novo em um minuto.';
+    case 'ia_chave_invalida': return 'A chave do Claude guardada no servidor foi recusada.';
+    case 'ia_sem_credito': return 'A conta do Claude está sem crédito para gerar sugestões.';
+    case 'ia_muitos_pedidos': return 'Muitas sugestões seguidas. Espera um minutinho.';
+    case 'ia_recusou': case 'ia_vazio': case 'ia_longo_demais': return 'Não saiu sugestão pra esse comentário. Dá pra responder escrevendo.';
+    case 'ia_sem_acesso': return 'Esta conta não tem acesso ao painel.';
+    case 'ia_login': return 'Seu login expirou. Entre de novo.';
     case 'upload': return 'O envio do arquivo falhou. Tenta de novo ou cole um link do arquivo.';
     case 'arquivo': return 'Esse tipo de arquivo não é aceito. Use vídeo MP4 ou MOV, ou imagem JPG ou PNG.';
     case 'zernio':
@@ -299,7 +314,7 @@ function explica(e){
       if(e.status === 409) return 'Já existe uma automação no ar pra esse post' + (e.msg ? ' (' + e.msg + ')' : '') + '.';
       if(e.status === 429) return 'Muitos pedidos seguidos. Espera um minutinho.';
       return e.msg ? 'A Zernio respondeu: ' + e.msg : 'A Zernio recusou o pedido (' + e.status + ').';
-    default: return 'Algo deu errado no servidor. Tenta de novo.';
+    default: return /^ia_/.test(e.tipo || '') ? 'A sugestão não saiu agora. Tenta de novo, ou responda escrevendo.' : 'Algo deu errado no servidor. Tenta de novo.';
   }
 }
 let tAviso;
@@ -313,10 +328,11 @@ const falhou = e => { console.error(e); aviso(explica(e), true); };
 const ICONE = {
   automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 12h.01M12 12h.01M15 12h.01"/></svg>',
   posts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  comentarios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
   resultados:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
   ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>'
 };
-const ABAS = [['automacoes','Automações'],['posts','Posts'],['resultados','Métricas'],['ajustes','Ajustes']];
+const ABAS = [['automacoes','Automações'],['posts','Posts'],['comentarios','Comentários'],['resultados','Métricas'],['ajustes','Ajustes']];
 function pintarMenus(){
   const bts = ABAS.map(([id, nome]) => `<button data-a="aba" data-id="${id}" ${E.aba === id ? 'aria-current="page"' : ''}>${ICONE[id]}<span>${nome}</span></button>`).join('');
   $('#menu-lado').innerHTML = bts; $('#menu-baixo').innerHTML = bts;
@@ -390,7 +406,7 @@ const idPerfil = c => c && (typeof c.profileId === 'object' && c.profileId ? c.p
 
 function irPara(aba){
   E.aba = aba; document.body.dataset.modo = 'dentro'; pintarMenus();
-  ({automacoes:verAutomacoes, posts:verPosts, resultados:verResultados, ajustes:verAjustes})[aba]();
+  ({automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados, ajustes:verAjustes})[aba]();
   document.querySelector('.rola').scrollTop = 0;
 }
 const carregando = (titulo, sub) => { $('#tela').innerHTML = `<div class="cab"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div><div class="gira"></div>`; };
@@ -604,12 +620,12 @@ function dataCurta(iso){ if(!iso) return ''; const d = new Date(iso); return isN
 const alvo = (p, rede) => (p.platforms || []).find(x => x.platform === rede);
 
 async function verPosts(recarregar){
-  if(!E.ig && !E.tt){ $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1></div></div>${semIg()}`; return; }
-  const sub = 'Instagram e TikTok num lugar só. A Zernio publica sozinha na hora marcada, mesmo com o celular desligado.';
+  if(!E.ig && !E.tt && !E.th){ $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1></div></div>${semIg()}`; return; }
+  const sub = 'Instagram, Threads e TikTok num lugar só. A Zernio publica sozinha na hora marcada, mesmo com o celular desligado.';
   if(!E.posts || recarregar){
     carregando('Programar posts', sub);
     try{
-      const pega = (status, ordem) => z('GET', '/v1/posts', {status, limit:30, sortBy:ordem});
+      const pega = (status, ordem) => z('GET', '/v1/posts', {status, limit:100, sortBy:ordem});
       const [s, d, p, f, pa, lim] = await Promise.all([pega('scheduled', 'scheduled-asc'), pega('draft', 'scheduled-asc'), pega('published', 'scheduled-desc'),
         pega('failed', 'scheduled-desc'), pega('partial', 'scheduled-desc'),
         E.ig ? z('GET', `/v1/accounts/${E.ig._id}/instagram/publishing-limit`).catch(() => null) : null]);
@@ -650,7 +666,7 @@ async function verPosts(recarregar){
       </div></article>`;
   }
   const L = E.limiteIg, vazios = {scheduled:'Nenhum post programado', draft:'Nenhum rascunho', published:'Nada publicado por aqui ainda', failed:'Nenhum post com erro'};
-  $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1><p>${sub}</p></div><button class="bt forte" data-a="novo-post">+ Novo post</button></div>
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Programar posts</h1><p>${sub}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt leve" data-a="atualizar">Atualizar</button><button class="bt forte" data-a="novo-post">+ Novo post</button></div></div>
     <div class="subabas">${SUB.map(([id, nome]) => `<button data-a="subaba" data-id="${id}" aria-pressed="${E.subaba === id}">${nome}<span>${num(E.posts.n[id])}</span></button>`).join('')}</div>
     ${L && L.quotaTotal ? `<div class="chips"><span class="chip">@${esc(E.ig.username || 'instagram')}: ${num(L.quotaUsage)} de ${num(L.quotaTotal)} posts nas últimas 24h</span></div>` : ''}
     ${html || `<div class="vazio"><b>${vazios[E.subaba]}</b>${E.subaba === 'scheduled' ? 'Suba um vídeo, escolha legenda e horário, e ele sai sozinho.<br><button class="bt forte" data-a="novo-post">Programar um post</button>' : ''}</div>`}`;
@@ -672,8 +688,8 @@ function abrirFormPost(p, copia){
   const editando = p && !copia;
   const midias = ((p && p.mediaItems) || []).filter(m => link(m.url)).map(m => ({url:m.url, type:m.type}));
   E.form = {tipo:'post', id:editando ? p._id : null, midias, subindo:null};
-  const tIg = p ? alvo(p, 'instagram') : null, tTt = p ? alvo(p, 'tiktok') : null;
-  const dIg = (tIg && tIg.platformSpecificData) || {}, dTt = (tTt && tTt.platformSpecificData) || {};
+  const tIg = p ? alvo(p, 'instagram') : null, tTt = p ? alvo(p, 'tiktok') : null, tTh = p ? alvo(p, 'threads') : null;
+  const dIg = (tIg && tIg.platformSpecificData) || {}, dTt = (tTt && tTt.platformSpecificData) || {}, dTh = (tTh && tTh.platformSpecificData) || {};
   let quando = p && p.scheduledFor && editando ? new Date(p.scheduledFor) : null;
   const temData = quando && !isNaN(quando) && quando > new Date();
   if(!temData){ quando = new Date(); quando.setDate(quando.getDate() + 1); quando.setHours(10, 0, 0, 0); }
@@ -682,11 +698,15 @@ function abrirFormPost(p, copia){
     <fieldset><legend>Vídeo ou imagens</legend>
       <div id="p-midia"></div>
     </fieldset>
-    <label class="campo"><span>Legenda</span><textarea id="p-legenda" style="min-height:120px" placeholder="Escreva a legenda com as hashtags">${esc(p ? p.content || '' : '')}</textarea></label>
+    <label class="campo"><span>Legenda ou texto do post</span><textarea id="p-legenda" style="min-height:120px" placeholder="Escreva a legenda com as hashtags">${esc(p ? p.content || '' : '')}</textarea></label>
     <fieldset><legend>Onde publicar</legend>
       ${E.ig ? `<label class="marcar"><input type="checkbox" id="p-ig" ${!p || tIg ? 'checked' : ''}><span>Instagram <small>@${esc(E.ig.username || '')}</small></span></label>` : '<small>Instagram não conectado na Zernio.</small>'}
-      ${E.tt ? `<label class="marcar"><input type="checkbox" id="p-tt" ${!p || tTt ? 'checked' : ''}><span>TikTok <small>@${esc(E.tt.username || '')}</small></span></label>` : '<small>TikTok não conectado na Zernio. Conecte lá para publicar nos dois juntos.</small>'}
+      ${E.tt ? `<label class="marcar"><input type="checkbox" id="p-tt" ${!p || tTt ? 'checked' : ''}><span>TikTok <small>@${esc(E.tt.username || '')}</small></span></label>` : ''}
+      ${E.th ? `<label class="marcar"><input type="checkbox" id="p-th" ${tTh ? 'checked' : ''}><span>Threads <small>@${esc(E.th.username || '')}</small></span></label>` : ''}
+      ${E.tt ? '' : '<small>TikTok não conectado na Zernio.</small>'}
     </fieldset>
+    ${E.th ? `<label class="campo" id="p-th-cx"><span>Resposta no Threads, logo abaixo do post (opcional)</span><textarea id="p-th-pc" style="min-height:70px" placeholder="Os links ficam aqui, um por linha">${esc(dTh.firstComment || '')}</textarea>
+      <small>No Threads o post pode ser só texto, sem imagem.</small></label>` : ''}
     ${E.ig ? `<label class="campo" id="p-ig-cx"><span>Primeiro comentário no Instagram (opcional)</span><input type="text" id="p-pc" value="${esc(dIg.firstComment || '')}" placeholder="Comenta QUERO que eu te mando o link 💌"></label>` : ''}
     ${E.tt ? `<fieldset id="p-tt-cx"><legend>TikTok</legend>
       <label class="campo"><span>Quem pode ver</span><select id="p-priv" data-atual="${esc(dTt.privacyLevel || dTt.privacy_level || '')}"><option value="PUBLIC_TO_EVERYONE">Todo mundo</option></select></label>
@@ -730,6 +750,7 @@ function pintarRedes(){
   const ig = $('#p-ig'), tt = $('#p-tt');
   if($('#p-ig-cx')) $('#p-ig-cx').hidden = !(ig && ig.checked);
   if($('#p-tt-cx')) $('#p-tt-cx').hidden = !(tt && tt.checked);
+  if($('#p-th-cx')) $('#p-th-cx').hidden = !($('#p-th') && $('#p-th').checked);
 }
 async function carregarPrivTt(){
   const s = $('#p-priv'); if(!s || !E.tt) return;
@@ -786,7 +807,7 @@ async function subirArquivos(escolhidos){
 async function salvarPost(bt){
   const f = E.form; if(f.subindo) return erroForm('Espera os arquivos terminarem de enviar.');
   const q = marcado('p-quando'), legenda = $('#p-legenda').value.trim();
-  const ig = $('#p-ig') && $('#p-ig').checked, tt = $('#p-tt') && $('#p-tt').checked;
+  const ig = $('#p-ig') && $('#p-ig').checked, tt = $('#p-tt') && $('#p-tt').checked, th = $('#p-th') && $('#p-th').checked;
   let midias = f.midias.slice();
   if(!midias.length){
     const l = ($('#p-link') || {}).value || '';
@@ -798,8 +819,9 @@ async function salvarPost(bt){
     }
   }
   if(q !== 'rascunho'){
-    if(!ig && !tt) return erroForm('Marque pelo menos uma rede.');
-    if(!midias.length) return erroForm('Escolha o vídeo ou as imagens do post.');
+    if(!ig && !tt && !th) return erroForm('Marque pelo menos uma rede.');
+    if(!midias.length && (ig || tt)) return erroForm('Escolha o vídeo ou as imagens do post.');
+    if(!midias.length && !legenda) return erroForm('Escreva o texto do post.');
     if(tt && midias.length > 1 && midias.some(ehVideo)) return erroForm('O TikTok não aceita carrossel com vídeo. Deixe só imagens, ou desmarque o TikTok.');
   }else if(!legenda && !midias.length) return erroForm('Escreva a legenda ou escolha um arquivo pra salvar o rascunho.');
   const c = {content:legenda, mediaItems:midias.map(m => m.type ? {type:m.type, url:m.url} : {url:m.url}), platforms:[], timezone:fuso()};
@@ -809,12 +831,13 @@ async function salvarPost(bt){
     c.tiktokSettings = {privacyLevel:$('#p-priv').value, allowComment:$('#p-coment').checked, allowDuet:$('#p-dueto').checked, allowStitch:$('#p-costura').checked,
                         contentPreviewConfirmed:true, expressConsentGiven:true};
   }
+  if(th){ const alvoTh = {platform:'threads', accountId:E.th._id}, pc = $('#p-th-pc').value.trim(); if(pc) alvoTh.platformSpecificData = {firstComment:pc}; c.platforms.push(alvoTh); }
   if(q === 'programar'){
     const v = $('#p-data').value; if(!v) return erroForm('Escolha o dia e a hora.');
     if(new Date(v) <= new Date()) return erroForm('Esse horário já passou. Escolha um horário no futuro.');
     c.scheduledFor = v + ':00'; c.isDraft = false;
   }else if(q === 'agora'){
-    if(!confirm('Publicar agora' + (ig && tt ? ' no Instagram e no TikTok' : ig ? ' no Instagram' : ' no TikTok') + '?')) return;
+    if(!confirm('Publicar agora em: ' + [ig && 'Instagram', tt && 'TikTok', th && 'Threads'].filter(Boolean).join(', ') + '?')) return;
     c.publishNow = true; c.isDraft = false;
   }else c.isDraft = true;
   bt.disabled = true; const antes = bt.textContent; bt.textContent = q === 'agora' ? 'Publicando…' : 'Salvando…';
@@ -823,6 +846,100 @@ async function salvarPost(bt){
     fecharFolha(); aviso(q === 'agora' ? 'Post enviado pra publicar' : q === 'rascunho' ? 'Rascunho salvo' : 'Post programado');
     E.subaba = q === 'rascunho' ? 'draft' : q === 'agora' ? 'published' : 'scheduled'; E.aba = 'posts'; pintarMenus(); verPosts(true);
   }catch(e){ bt.disabled = false; bt.textContent = antes; erroForm(explica(e)); }
+}
+
+// ====================== comentários ======================
+// Quem comentou nos SEUS posts (Instagram e Threads). Responder é oficial; comentar no post dos outros não existe na API.
+// A resposta só sai quando a Isa toca em Enviar. A sugestão do Claude é um rascunho pra ela escolher e mexer.
+async function ia(corpo){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) throw {tipo:'login'};
+  let r;
+  try{ r = await fetch(FN_IA, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:'Bearer ' + session.access_token}, body:JSON.stringify(corpo)}); }
+  catch(_){ throw {tipo:'rede'}; }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw {tipo:'ia_' + (j.erro || 'falha'), status:r.status};
+  return j;
+}
+async function buscarComentarios(){
+  const r = await z('GET', '/v1/inbox/comments', {minComments:1, sortBy:'date', sortOrder:'desc', limit:15, view:'summary'});
+  const posts = (r.data || []).filter(p => !p.isAd && (p.platform === 'instagram' || p.platform === 'threads'));
+  const itens = []; let falhas = 0;
+  for(let i = 0; i < posts.length; i += 5){ // de 5 em 5, pra não disparar tudo de uma vez
+    await Promise.all(posts.slice(i, i + 5).map(async p => {
+      try{
+        const c = await z('GET', `/v1/inbox/comments/${encodeURIComponent(p.id)}`, {accountId:p.accountId});
+        for(const k of (c.comments || [])){
+          if(!k || !k.id || (k.from && k.from.isOwner) || k.isHidden) continue;
+          const minhas = (k.replies || []).filter(x => x && x.from && x.from.isOwner);
+          itens.push({post:p, c:k, resposta:minhas.length ? String(minhas[minhas.length - 1].message || '') : ''});
+        }
+      }catch(_){ falhas++; }
+    }));
+  }
+  itens.sort((a, b) => new Date(b.c.createdTime) - new Date(a.c.createdTime));
+  return {itens, falhas, mais:!!(r.pagination && r.pagination.hasMore)};
+}
+const LIMITE_RESP = {threads:500, instagram:2200};
+async function verComentarios(recarregar){
+  const sub = 'Quem comentou nos seus posts do Instagram e do Threads. Responder rápido ajuda o post a andar.';
+  if(!E.ig && !E.th){ $('#tela').innerHTML = `<div class="cab"><div><h1>Comentários</h1></div></div>${semIg()}`; return; }
+  if(!E.coment || recarregar){
+    carregando('Comentários', sub);
+    try{ E.coment = await buscarComentarios(); E.comAberto = null; }
+    catch(e){ if(E.aba === 'comentarios') $('#tela').innerHTML = `<div class="cab"><div><h1>Comentários</h1></div></div><div class="nota erro">${esc(explica(e))}</div><button class="bt" data-a="atualizar">Tentar de novo</button>`; return; }
+  }
+  if(E.aba !== 'comentarios') return;
+  const todos = E.coment.itens, pend = todos.filter(x => !x.resposta), lista = E.filtroCom === 'todos' ? todos : pend;
+  const cartoes = lista.map(it => { const k = it.c, p = it.post, id = esc(k.id), aberto = E.comAberto === k.id, max = LIMITE_RESP[p.platform] || 2200;
+    const quem = k.from && (k.from.username || k.from.name) ? '@' + (k.from.username || k.from.name) : 'alguém';
+    return `<article class="cartao com">
+      <div class="com-topo"><b>${esc(quem)}</b><span class="chip">${REDE[p.platform] || esc(p.platform)}</span><small>${esc(dataCurta(k.createdTime))}</small></div>
+      <p class="com-txt">${esc(k.message || '')}</p>
+      <small class="com-post">no post: ${esc(curto(p.content, 70) || 'sem legenda')}${link(k.url || p.permalink) ? ` · <a href="${link(k.url || p.permalink)}" target="_blank" rel="noopener">abrir ↗</a>` : ''}</small>
+      ${it.resposta ? `<div class="nota"><b style="color:var(--ink)">Você respondeu:</b> ${esc(it.resposta)}</div>`
+        : !aberto ? (k.canReply === false ? '<small class="com-post">Esse comentário não aceita resposta.</small>' : `<div class="acoes"><button class="bt forte" data-a="abrir-resposta" data-id="${id}">Responder</button></div>`)
+        : `<div class="com-caixa" data-id="${id}">
+            <label class="campo"><span>Sua resposta</span><textarea class="com-resp" data-max="${max}" style="min-height:70px" placeholder="Escreva, ou peça uma sugestão"></textarea><span class="conta-letras">0 de ${max}</span></label>
+            <div class="com-sug" hidden></div>
+            <div class="acoes"><button class="bt forte" data-a="enviar-resposta" data-id="${id}">Enviar</button>${E.semIa ? '' : `<button class="bt" data-a="sugerir" data-id="${id}">Sugerir resposta</button>`}<button class="bt leve" data-a="fechar-resposta">Cancelar</button></div>
+          </div>`}
+    </article>`; }).join('');
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Comentários</h1><p>${sub}</p></div><button class="bt leve" data-a="atualizar">Atualizar</button></div>
+    <div class="filtros"><div class="seg" role="radiogroup" aria-label="Quais comentários">
+      <label><input type="radio" name="c-filtro" value="pendentes" ${E.filtroCom === 'todos' ? '' : 'checked'}><span>Sem resposta · ${num(pend.length)}</span></label>
+      <label><input type="radio" name="c-filtro" value="todos" ${E.filtroCom === 'todos' ? 'checked' : ''}><span>Todos · ${num(todos.length)}</span></label></div></div>
+    ${E.coment.falhas ? `<div class="nota">Não consegui ler os comentários de ${plural(E.coment.falhas, 'post', 'posts')}. Toque em Atualizar pra tentar de novo.</div>` : ''}
+    ${cartoes || `<div class="vazio"><b>${E.filtroCom === 'todos' ? 'Nenhum comentário ainda' : 'Tudo respondido'}</b>${E.filtroCom === 'todos' ? 'Quando alguém comentar num post seu, aparece aqui.' : 'Quando chegar comentário novo, ele aparece aqui.'}</div>`}
+    <small style="color:var(--muted)">Mostra os comentários dos ${E.coment.mais ? '15 posts comentados mais recentes' : 'posts que têm comentário'}. Comentar no post de outras pessoas não dá pra fazer por aqui: a ligação oficial só deixa responder nos seus.</small>`;
+  const t = $('.com-resp'); if(t) t.focus();
+}
+const acharCom = id => ((E.coment || {}).itens || []).find(x => x.c.id === id);
+async function sugerirResposta(bt){
+  const it = acharCom(bt.dataset.id), caixa = bt.closest('.com-caixa'), sug = caixa.querySelector('.com-sug'); if(!it) return;
+  bt.disabled = true; const antes = bt.textContent; bt.textContent = 'Pensando…';
+  try{
+    const r = await ia({acao:'sugerir', rede:it.post.platform, post:it.post.content || '', comentario:it.c.message || '', autor:(it.c.from && it.c.from.username) || ''});
+    sug.textContent = ''; // as sugestões entram como texto puro, nunca como HTML
+    const rot = document.createElement('small'); rot.textContent = 'Toque numa sugestão pra usar. Dá pra editar antes de enviar.'; sug.appendChild(rot);
+    for(const s of (r.sugestoes || [])){ const b = document.createElement('button'); b.type = 'button'; b.className = 'com-op'; b.dataset.a = 'usar-sugestao'; b.textContent = s; sug.appendChild(b); }
+    sug.hidden = false; bt.textContent = 'Sugerir outras';
+  }catch(e){
+    bt.textContent = antes;
+    if(e.tipo === 'ia_sem_chave'){ E.semIa = true; bt.remove(); sug.textContent = 'A sugestão automática ainda não está ligada: falta guardar a chave do Claude no servidor. Dá pra responder escrevendo normalmente.'; sug.hidden = false; return; }
+    falhou(e);
+  }finally{ bt.disabled = false; }
+}
+async function enviarResposta(bt){
+  const it = acharCom(bt.dataset.id), caixa = bt.closest('.com-caixa'), campo = caixa.querySelector('.com-resp'), txt = campo.value.trim(); if(!it) return;
+  const max = Number(campo.dataset.max);
+  if(!txt){ aviso('Escreva a resposta antes de enviar.', true); return; }
+  if(txt.length > max){ aviso(`A resposta passou do limite de ${max} letras.`, true); return; }
+  bt.disabled = true; bt.textContent = 'Enviando…';
+  try{
+    await z('POST', `/v1/inbox/comments/${encodeURIComponent(it.post.id)}`, null, {accountId:it.post.accountId, message:txt, commentId:it.c.id});
+    it.resposta = txt; E.comAberto = null; aviso('Resposta enviada'); verComentarios();
+  }catch(e){ bt.disabled = false; bt.textContent = 'Enviar'; falhou(e); }
 }
 
 // ====================== métricas ======================
@@ -1063,8 +1180,8 @@ function fecharFolha(){ $('#folha').hidden = true; $('#folha-corpo').innerHTML =
 const ACAO = {
   aba: el => irPara(el.dataset.id),
   fechar: fecharFolha,
-  recarregar: () => { E.autos = E.posts = E.postsIg = null; E.dash = {}; iniciar(); },
-  atualizar: () => ({automacoes:verAutomacoes, posts:verPosts, resultados:verResultados})[E.aba](true),
+  recarregar: () => { E.autos = E.posts = E.postsIg = E.coment = null; E.dash = {}; iniciar(); },
+  atualizar: () => ({automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados})[E.aba](true),
   sair: async () => { await sb.auth.signOut(); },
   'trocar-chave': () => telaConectar('', true),
   'nova-auto': () => abrirFormAuto(null),
@@ -1097,6 +1214,11 @@ const ACAO = {
                                           : {modo:'post', platformPostId:'', postId:p._id, titulo, foto:''});
   },
   'salvar-post': el => salvarPost(el),
+  'abrir-resposta': el => { E.comAberto = el.dataset.id; verComentarios(); },
+  'fechar-resposta': () => { E.comAberto = null; verComentarios(); },
+  sugerir: el => sugerirResposta(el),
+  'usar-sugestao': el => { const c = el.closest('.com-caixa').querySelector('.com-resp'); c.value = el.textContent; c.dispatchEvent(new Event('input', {bubbles:true})); c.focus(); },
+  'enviar-resposta': el => enviarResposta(el),
   'tirar-midia': el => { E.form.midias.splice(Number(el.dataset.i), 1); pintarMidia(); },
   'mover-midia': el => { const l = E.form.midias, i = Number(el.dataset.i), j = i + Number(el.dataset.para); if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; pintarMidia(); }
 };
@@ -1117,13 +1239,15 @@ document.addEventListener('change', async ev => {
   else if(t.name === 'f-quem') pintarPortao(false);
   else if(t.id === 'f-modo') pintarErros();
   else if(t.name === 'p-quando') pintarQuando();
-  else if(t.id === 'p-ig' || t.id === 'p-tt') pintarRedes();
+  else if(t.id === 'p-ig' || t.id === 'p-tt' || t.id === 'p-th') pintarRedes();
   else if(t.id === 'p-arquivo' && t.files && t.files.length) subirArquivos(t.files);
+  else if(t.name === 'c-filtro'){ E.filtroCom = t.value; E.comAberto = null; verComentarios(); }
   else if(t.name === 'r-rede'){ E.rede = t.value; verResultados(); }
   else if(t.name === 'r-dias'){ E.dias = Number(t.value); verResultados(); }
 });
 document.addEventListener('input', ev => {
   if(ev.target.id === 'f-dm' || ev.target.id === 'f-bt') contarDm();
+  if(ev.target.classList && ev.target.classList.contains('com-resp')){ const n = ev.target.parentElement.querySelector('.conta-letras'), max = Number(ev.target.dataset.max); n.textContent = `${ev.target.value.length} de ${max}`; n.classList.toggle('passou', ev.target.value.length > max); }
   const e = $('#f-erro'); if(e && !e.hidden && ev.target.closest('#folha')) e.hidden = true; // mexeu no formulário: some o erro antigo
 });
 document.addEventListener('submit', async ev => {
@@ -1144,7 +1268,7 @@ document.addEventListener('error', ev => {
 document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('#folha').hidden) fecharFolha(); });
 $('#folha').addEventListener('click', ev => { if(ev.target.id === 'folha' && !(E.form && E.form.tipo)) fecharFolha(); });
 
-if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = null; E.dash = {}; telaLogin(); } });
+if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = E.coment = null; E.dash = {}; telaLogin(); } });
 iniciar();
 </script>
 </body></html>
