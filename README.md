@@ -20,3 +20,17 @@ são programados no mesmo lugar. A aba Métricas mostra os números do Instagram
   [`supabase/direct-ia.ts`](supabase/direct-ia.ts) (Claude, na voz da Isa). Ela é publicada no projeto do Supabase que tem a chave do Claude (hoje, o do Roda do Tempo, como a `metas-ia`)
   e pergunta à `direct-zernio` quem pode usar. Sem a chave, a aba funciona igual, só sem a sugestão.
 - O login é o mesmo do Metas da Isa.
+
+## Lista da Liz
+
+Lista de presentes da Liz, aberta pra quem tem o link (pasta [`liz/`](liz/), publicada em `/liz/`).
+Quem visita vê os itens com foto, preço e loja e toca em "Comprei": o item fica em preto e branco no fim da lista, pra ninguém comprar igual.
+Quem marcou pode desfazer no mesmo aparelho.
+
+- Pra montar a lista, toque em "Cuidar da lista" no rodapé e entre com o login do Metas da Isa. Cole o link do produto: a função
+  [`supabase/liz-link.ts`](supabase/liz-link.ts) (projeto uptoisa, `verify_jwt` desligado, login conferido dentro da função) abre a página,
+  pega nome, preço, foto e loja e copia a foto pro balde `liz`. Dá pra conferir e corrigir tudo antes de salvar.
+- Algumas lojas barram robôs ou não mostram o preço na página (a Magalu não abre; a Shopee vem sem preço). Aí é só completar à mão e escolher uma foto.
+- Só quem cuida da lista vê quem comprou cada item, e pode desmarcar, editar ou tirar itens.
+- As tabelas (`liz_itens`, `liz_compras`), as regras de acesso e as funções "comprei" e "desfazer" estão em [`supabase/liz.sql`](supabase/liz.sql).
+  Quem pode editar: os usuários de `config.liz_usuarios` (ids separados por vírgula).
