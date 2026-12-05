@@ -1,0 +1,590 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lista da Liz</title>
+<meta name="description" content="Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Marque na lista pra ninguém repetir.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFF0F8">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lista da Liz">
+<meta property="og:description" content="Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Marque na lista pra ninguém repetir.">
+<meta property="og:image" content="https://isalangnerr-cmd.github.io/metas-da-isa/liz/capa.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Lista da Liz: lista de presentes aberta pra quem tem o link.
+   Mesmas letras do Metas da Isa (Fredoka + Nunito), em versão clara, rosa e roxa.
+   Quem visita vê os itens e marca "Comprei". Quem cuida da lista entra com o login do Metas da Isa e cola os links. */
+:root{
+  --bg:#FFF0F8; --card:#FFFFFF; --ink:#3A1259; --muted:#77598C; --line:#EACDEB; --suave:#F5E1FB;
+  --rosa:#FF66AE; --roxo:#B98AF2; --ok:#7A2FC0; --erro:#B3261E;
+  --display:"Fredoka","Baloo 2",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
+  --body:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:20px; color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;line-height:1.15}
+p{margin:0}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
+
+.pagina{max-width:1080px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+
+/* ----- topo ----- */
+.topo{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.selo{flex:none;width:58px;height:58px;border-radius:20px;background:var(--roxo);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;transform:rotate(-5deg)}
+.selo svg{width:32px;height:32px}
+.topo h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.01em}
+.topo small{display:block;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.intro{color:var(--muted);font-size:16px;max-width:56ch;margin-top:12px}
+.intro b{color:var(--ink)}
+
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 14px}
+.conta{color:var(--muted);font-weight:700;font-size:14px;margin-right:auto}
+.filtros{display:flex;gap:6px;flex-wrap:wrap}
+.filtros button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;cursor:pointer;min-height:38px}
+.filtros button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* ----- botões ----- */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:2px solid var(--ink);background:var(--card);
+  padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer;min-height:42px;text-decoration:none;color:var(--ink);text-align:center;line-height:1.15}
+.bt:hover{background:var(--suave)}
+.bt.forte{background:var(--rosa);box-shadow:0 3px 0 var(--ink)}
+.bt.forte:hover{filter:brightness(1.05);background:var(--rosa)}
+.bt.forte:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.bt.leve{border-color:var(--line)}
+.bt.perigo{color:var(--erro);border-color:var(--line)}
+.bt[disabled]{opacity:.55;cursor:default}
+.bt svg{width:16px;height:16px;flex:none}
+
+/* ----- itens ----- */
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:640px){.grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media (min-width:920px){.grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.item{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);box-shadow:0 5px 0 var(--roxo);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.foto{position:relative;aspect-ratio:1/1;background:#fff;border-bottom:2px solid var(--line)}
+.foto img{width:100%;height:100%;object-fit:contain;padding:8px}
+.foto .sem{position:absolute;inset:0;display:grid;place-items:center;background:var(--suave);color:var(--roxo)}
+.foto .sem svg{width:44%;height:44%}
+.etiqueta{position:absolute;left:8px;top:8px;background:var(--roxo);border:2px solid var(--ink);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}
+.carimbo{position:absolute;inset:auto 0 12px 0;margin:0 auto;width:max-content;max-width:90%;background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;font-family:var(--display);font-size:14px;transform:rotate(-4deg)}
+.corpo{padding:10px 12px 4px;display:grid;gap:3px;flex:1 1 auto;align-content:start}
+.corpo h3{font-family:var(--body);font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.loja{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.preco{font-family:var(--display);font-size:20px;font-weight:600}
+.nota{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.quem{font-size:13px;font-weight:700;color:var(--ok)}
+.acoes{padding:8px 12px 12px;display:grid;gap:7px}
+.acoes .dupla{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+
+.item.comprado{border-color:var(--line);box-shadow:none;background:#FAF0F8}
+.item.comprado .foto img,.item.comprado .foto .sem{filter:grayscale(1);opacity:.55}
+.item.comprado .corpo{color:var(--muted)}
+.item.comprado .corpo h3,.item.comprado .preco{color:var(--muted)}
+.item.comprado .preco{text-decoration:line-through;font-size:16px}
+.item.comprado .etiqueta{display:none}
+
+.divisa{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin:14px 0 2px;color:var(--muted);font-family:var(--display);font-size:18px}
+.divisa::after{content:"";flex:1;border-top:2px dashed var(--line)}
+
+.vazio{grid-column:1/-1;text-align:center;border:2px dashed var(--line);border-radius:var(--r);padding:36px 18px;color:var(--muted)}
+.vazio h2{color:var(--ink);font-size:22px;margin-bottom:6px}
+.vazio .bt{margin-top:14px}
+.esqueleto{border-color:var(--line);box-shadow:none}
+.esqueleto .foto,.esqueleto .linha{background:linear-gradient(90deg,#F3DDF0 25%,#FAEBF8 50%,#F3DDF0 75%);background-size:200% 100%;animation:brilho 1.2s linear infinite}
+.esqueleto .linha{height:14px;border-radius:7px;margin:10px 12px}
+@keyframes brilho{to{background-position:-200% 0}}
+
+/* ----- admin ----- */
+.admin{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:14px;margin-top:18px;display:grid;gap:10px}
+.admin h2{font-size:18px}
+.admin form{display:flex;gap:8px;flex-wrap:wrap}
+.admin form input{flex:1 1 220px}
+.admin .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admin .linha .fim{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.dica{font-size:13px;color:var(--muted)}
+input[type=text],input[type=url],input[type=email],input[type=password],textarea{width:100%;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px;min-width:0}
+input:focus,textarea:focus{outline:none;border-color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
+.campo{display:grid;gap:4px}
+.campo > span{font-size:13px;font-weight:800;color:var(--muted)}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.marca{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer}
+.marca input{width:22px;height:22px;accent-color:var(--rosa);flex:none}
+.aviso-form{border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;background:var(--suave)}
+.aviso-form.erro{background:#FFE1E1;color:var(--erro)}
+.foto-form{display:flex;gap:12px;align-items:center}
+.foto-form .mini{flex:none;width:96px;height:96px;border-radius:16px;border:2px solid var(--line);background:#fff;object-fit:contain;display:grid;place-items:center;color:var(--roxo)}
+.foto-form .mini svg{width:40px;height:40px}
+.foto-form .lado{display:grid;gap:7px;flex:1;min-width:0}
+.foto-form .lado .par{display:flex;gap:7px;flex-wrap:wrap}
+
+/* ----- folha (janela) ----- */
+.fundo{position:fixed;inset:0;background:rgba(58,18,89,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:0}
+.folha{background:var(--bg);border:2px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;animation:sobe .18s ease-out}
+.folha h2{font-size:22px}
+.folha .pe{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.folha .pe .esq{margin-right:auto}
+.resumo{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px}
+.resumo img,.resumo .sem{flex:none;width:64px;height:64px;border-radius:10px;object-fit:contain;background:#fff}
+.resumo b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+@keyframes sobe{from{transform:translateY(24px);opacity:0}}
+@media (min-width:640px){.fundo{align-items:center;padding:20px}.folha{border-bottom:2px solid var(--ink);border-radius:24px}}
+
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;z-index:30;max-width:calc(100% - 28px);text-align:center}
+.toast.erro{background:var(--erro)}
+.rodape{margin-top:34px;display:grid;gap:8px;justify-items:center;text-align:center;color:var(--muted);font-size:13px}
+.rodape button{background:none;border:0;padding:6px;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<main class="pagina">
+  <header>
+    <div class="topo">
+      <div class="selo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#3A1259" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
+      <div><small>Lista de presentes</small><h1>Lista da Liz</h1></div>
+    </div>
+    <p class="intro">Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Toque em <b>Comprei</b> pra ninguém repetir.</p>
+  </header>
+
+  <section class="admin" id="admin" hidden></section>
+
+  <div class="barra">
+    <p class="conta" id="conta" aria-live="polite"></p>
+    <div class="filtros" id="filtros" hidden></div>
+  </div>
+
+  <section class="grade" id="grade" aria-label="Itens da lista"></section>
+
+  <footer class="rodape">
+    <p>Os preços são de quando o item entrou na lista e podem ter mudado na loja.</p>
+    <button type="button" data-a="entrar" id="bt-entrar">Cuidar da lista</button>
+  </footer>
+</main>
+
+<div class="fundo" id="fundo" hidden><div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript><p style="padding:20px;text-align:center">Esta página precisa de JavaScript ligado pra mostrar a lista.</p></noscript>
+
+<script>
+'use strict';
+// ====================== ligação com o servidor ======================
+const SB_URL = 'https://oojnqitywbasfxuispiw.supabase.co', SB_KEY = 'sb_publishable_BuWlm09MZg6kgfcoqhpBpQ_OMkEsxGX';
+const FN = SB_URL + '/functions/v1/liz-link';          // abre o link do produto e devolve nome, preço e foto
+const FOTOS = SB_URL + '/storage/v1/object/public/liz/'; // onde ficam as fotos guardadas
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}}) : null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link = u => /^https?:\/\//i.test(u || '') ? esc(u) : '';
+const dinheiro = v => Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const dia = d => new Date(d).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+const guardado = (k, padrao) => { try{ return JSON.parse(localStorage.getItem(k)) ?? padrao; }catch(_){ return padrao; } };
+const guardar = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} };
+
+const PRESENTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
+const FORA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>';
+
+// E = tudo que a tela sabe no momento
+// meus = itens que este aparelho marcou como comprados (id -> senha pra desfazer)
+const E = { itens:null, erro:false, compras:{}, admin:false, visita:false, filtro:'tudo', meus:guardado('liz_meus', {}), folha:null, form:null, buscando:false };
+const ehAdmin = () => E.admin && !E.visita;
+
+let tToast;
+function toast(msg, erro){
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (erro ? ' erro' : ''); t.hidden = false;
+  clearTimeout(tToast); tToast = setTimeout(() => t.hidden = true, erro ? 6000 : 3200);
+}
+
+// ====================== dados ======================
+async function carregar(){
+  if(!sb){ E.erro = true; desenhar(); return; }
+  const {data, error} = await sb.from('liz_itens').select('*').order('criado_em', {ascending:false});
+  if(error){ console.error(error); if(!E.itens){ E.erro = true; E.erroAntes = true; desenhar(); } return; }
+  E.itens = data; E.erro = false;
+  if(E.admin){
+    const c = await sb.from('liz_compras').select('item_id,nome,criado_em');
+    E.compras = Object.fromEntries((c.data || []).map(x => [x.item_id, x]));
+  }
+  // senha de desfazer de item que já foi desmarcado ou saiu da lista não serve mais
+  let mudou = false;
+  for(const id of Object.keys(E.meus)){ const it = data.find(x => x.id === id); if(!it || !it.comprado_em){ delete E.meus[id]; mudou = true; } }
+  if(mudou) guardar('liz_meus', E.meus);
+  // só redesenha se algo mudou (a página se atualiza sozinha de tempos em tempos)
+  const retrato = JSON.stringify([data, E.compras, E.admin, E.meus]);
+  if(retrato !== E.retrato || E.erroAntes){ E.retrato = retrato; desenhar(); }
+  E.erroAntes = false;
+}
+async function conferirAdmin(){
+  if(!sb) return;
+  const {data:{session}} = await sb.auth.getSession();
+  let admin = false;
+  if(session){ const r = await sb.rpc('liz_admin'); admin = r.data === true; }
+  const mudou = admin !== E.admin; E.admin = admin;
+  if(mudou) await carregar();
+  return admin;
+}
+
+// ====================== tela ======================
+function ordenados(){
+  const livres = [], comprados = [];
+  for(const it of E.itens || []){
+    if(E.filtro === 'precisa' && !it.precisa) continue;
+    if(E.filtro === 'presentes' && it.precisa) continue;
+    (it.comprado_em ? comprados : livres).push(it);
+  }
+  livres.sort((a, b) => (b.precisa - a.precisa) || (a.criado_em < b.criado_em ? 1 : -1));
+  comprados.sort((a, b) => a.comprado_em < b.comprado_em ? 1 : -1);
+  return {livres, comprados};
+}
+function cartao(it){
+  const adm = ehAdmin(), comprado = !!it.comprado_em, meu = !!E.meus[it.id], compra = E.compras[it.id], url = link(it.link);
+  const foto = link(it.imagem) ? `<img src="${link(it.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="sem">${PRESENTE}</div>`;
+  const loja = url ? `<a class="bt${comprado ? ' leve' : ''}" href="${url}" target="_blank" rel="noopener noreferrer">Ver na loja ${FORA}</a>` : '';
+  let acoes = '';
+  if(!comprado) acoes = `${loja}<button class="bt forte" type="button" data-a="comprei" data-id="${it.id}">Comprei</button>`;
+  else if(meu) acoes = `${loja}<button class="bt" type="button" data-a="desfazer" data-id="${it.id}">Desfazer, não comprei</button>`;
+  else acoes = loja;
+  if(adm) acoes += comprado
+    ? `<div class="dupla"><button class="bt leve" type="button" data-a="editar" data-id="${it.id}">Editar</button><button class="bt leve" type="button" data-a="desmarcar" data-id="${it.id}">Desmarcar</button></div>`
+    : `<button class="bt leve" type="button" data-a="editar" data-id="${it.id}">Editar</button>`;
+  const quem = comprado && adm ? `<p class="quem">${compra && compra.nome ? 'Quem comprou: ' + esc(compra.nome) : 'Comprado'} · ${dia(it.comprado_em)}</p>`
+    : (comprado && meu ? '<p class="quem">Você marcou este</p>' : '');
+  return `<article class="item${comprado ? ' comprado' : ''}">
+    <div class="foto">${foto}${it.precisa ? '<span class="etiqueta">Ela precisa</span>' : ''}${comprado ? '<span class="carimbo">Já compraram</span>' : ''}</div>
+    <div class="corpo">${it.loja ? `<p class="loja">${esc(it.loja)}</p>` : ''}<h3>${esc(it.titulo)}</h3>
+      ${it.preco != null ? `<p class="preco">${dinheiro(it.preco)}</p>` : ''}${it.nota ? `<p class="nota">${esc(it.nota)}</p>` : ''}${quem}</div>
+    ${acoes ? `<div class="acoes">${acoes}</div>` : ''}</article>`;
+}
+function desenhar(){
+  const adm = ehAdmin();
+  $('#bt-entrar').textContent = E.admin ? (E.visita ? 'Voltar a cuidar da lista' : 'Ver como visita') : 'Cuidar da lista';
+  desenharAdmin();
+  const g = $('#grade'), conta = $('#conta'), filtros = $('#filtros');
+  if(E.erro){
+    conta.textContent = ''; filtros.hidden = true;
+    g.innerHTML = `<div class="vazio"><h2>Não deu pra carregar a lista</h2><p>Confere a internet e tenta de novo.</p><button class="bt forte" type="button" data-a="recarregar">Tentar de novo</button></div>`;
+    return;
+  }
+  if(!E.itens){
+    conta.textContent = ''; filtros.hidden = true;
+    g.innerHTML = '<div class="item esqueleto"><div class="foto"></div><div class="linha"></div><div class="linha" style="width:50%"></div></div>'.repeat(4);
+    return;
+  }
+  const todos = E.itens, livresTotal = todos.filter(x => !x.comprado_em).length, compradosTotal = todos.length - livresTotal;
+  conta.textContent = !todos.length ? '' : `${livresTotal} ${livresTotal === 1 ? 'item esperando' : 'itens esperando'}${compradosTotal ? ` · ${compradosTotal} já ${compradosTotal === 1 ? 'comprado' : 'comprados'}` : ''}`;
+  const temDois = todos.some(x => x.precisa) && todos.some(x => !x.precisa);
+  if(!temDois) E.filtro = 'tudo';
+  filtros.hidden = !temDois;
+  filtros.innerHTML = [['tudo','Tudo'],['precisa','Ela precisa'],['presentes','Presentes']].map(([id, nome]) =>
+    `<button type="button" data-a="filtro" data-id="${id}" aria-pressed="${E.filtro === id}">${nome}</button>`).join('');
+  if(!todos.length){
+    g.innerHTML = `<div class="vazio"><h2>A lista ainda está vazia</h2><p>${adm ? 'Cole o link do primeiro presente ali em cima.' : 'Volta daqui a pouquinho: os presentes estão chegando.'}</p></div>`;
+    return;
+  }
+  const {livres, comprados} = ordenados();
+  let h = livres.map(cartao).join('');
+  if(!livres.length && E.filtro === 'tudo') h = `<div class="vazio"><h2>Tudo comprado</h2><p>A Liz ganhou a lista inteira. Obrigada!</p></div>`;
+  else if(!livres.length) h = `<div class="vazio"><p>Nada esperando por aqui.</p></div>`;
+  if(comprados.length) h += `<h2 class="divisa">Já compraram</h2>` + comprados.map(cartao).join('');
+  g.innerHTML = h;
+}
+function desenharAdmin(){
+  const a = $('#admin');
+  if(!ehAdmin()){ a.hidden = true; a.innerHTML = ''; return; }
+  // não redesenha enquanto a pessoa digita o link
+  if(!a.hidden && a.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && !E.buscando) return;
+  const valor = $('#novo-link') ? $('#novo-link').value : '';
+  a.hidden = false;
+  a.innerHTML = `<h2>Colocar um item na lista</h2>
+    <form data-f="buscar"><input type="url" id="novo-link" inputmode="url" placeholder="Cole aqui o link do produto" aria-label="Link do produto" value="${esc(valor)}" ${E.buscando ? 'disabled' : ''} required>
+      <button class="bt forte" type="submit" ${E.buscando ? 'disabled' : ''}>${E.buscando ? 'Abrindo a página…' : 'Buscar'}</button></form>
+    <p class="dica">${E.buscando ? 'Estou abrindo a loja pra pegar foto, nome e preço. Leva alguns segundos.' : 'Eu abro a página e pego foto, nome e preço. Você confere antes de salvar.'}</p>
+    <div class="linha"><button class="bt leve" type="button" data-a="novo">Adicionar sem link</button>
+      <div class="fim"><button class="bt leve" type="button" data-a="copiar">Copiar link da lista</button><button class="bt leve" type="button" data-a="sair">Sair</button></div></div>`;
+}
+
+// ====================== janelas ======================
+function abrirFolha(html){
+  $('#folha').innerHTML = html; $('#fundo').hidden = false; document.body.style.overflow = 'hidden';
+  const f = $('#folha').querySelector('[autofocus]'); if(f) f.focus();
+}
+function fecharFolha(){
+  if(E.form && E.form.fotoNova) apagarFoto(E.form.fotoNova); // desistiu: não deixa foto solta no servidor
+  E.folha = null; E.form = null; $('#fundo').hidden = true; $('#folha').innerHTML = ''; document.body.style.overflow = '';
+}
+function resumo(it){
+  return `<div class="resumo">${link(it.imagem) ? `<img src="${link(it.imagem)}" alt="" referrerpolicy="no-referrer">` : `<div class="sem" style="display:grid;place-items:center;color:var(--roxo)">${PRESENTE}</div>`}
+    <div><b>${esc(it.titulo)}</b>${it.preco != null ? `<div class="dica">${dinheiro(it.preco)}</div>` : ''}</div></div>`;
+}
+function folhaComprei(id){
+  const it = E.itens.find(x => x.id === id); if(!it) return;
+  E.folha = {tipo:'comprei', id};
+  abrirFolha(`<h2 id="folha-titulo">Você comprou este?</h2>${resumo(it)}
+    <p>Marcando, ele sai da fila pra ninguém comprar igual.</p>
+    <form data-f="comprei" style="display:grid;gap:12px">
+      <label class="campo"><span>Seu nome (se quiser)</span><input type="text" id="c-nome" maxlength="60" autocomplete="given-name" value="${esc(guardado('liz_nome', ''))}" placeholder="Só quem cuida da lista vê"></label>
+      <div class="pe"><button class="bt leve" type="button" data-a="fechar">Ainda não</button><button class="bt forte" type="submit" autofocus>Sim, comprei</button></div>
+    </form>`);
+}
+function folhaEntrar(msg){
+  E.folha = {tipo:'entrar'};
+  abrirFolha(`<h2 id="folha-titulo">Cuidar da lista</h2><p class="dica">Só pra quem monta a lista. Use o mesmo login do Metas da Isa.</p>
+    <form data-f="entrar" style="display:grid;gap:12px">
+      <label class="campo"><span>E-mail</span><input type="email" id="l-email" autocomplete="username" required autofocus></label>
+      <label class="campo"><span>Senha</span><input type="password" id="l-senha" autocomplete="current-password" required></label>
+      ${msg ? `<div class="aviso-form erro">${esc(msg)}</div>` : ''}
+      <div class="pe"><button class="bt leve" type="button" data-a="fechar">Voltar</button><button class="bt forte" type="submit">Entrar</button></div>
+    </form>`);
+}
+
+// ----- formulário do item (admin) -----
+const precoTexto = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+function lerPreco(t){
+  let s = String(t || '').replace(/[^\d.,]/g, ''); if(!/\d/.test(s)) return String(t || '').trim() ? NaN : null;
+  if(s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s); return Number.isFinite(n) && n >= 0 && n < 1e6 ? Math.round(n * 100) / 100 : NaN;
+}
+// F = o item que está no formulário. fotoNova = foto guardada nesta sessão que ainda não foi salva em nenhum item.
+function folhaItem(dados, aviso, erro){
+  E.folha = {tipo:'item'};
+  E.form = Object.assign({id:null, titulo:'', preco:null, imagem:null, loja:'', link:'', nota:'', precisa:false, comprado_em:null, fotoNova:null, fotoAntiga:null, aviso:aviso || '', erro:!!erro, confirmaApagar:false}, dados);
+  desenharForm();
+}
+function lerForm(){
+  const F = E.form; if(!F || !$('#f-titulo')) return;
+  F.titulo = $('#f-titulo').value; F.precoTxt = $('#f-preco').value; F.loja = $('#f-loja').value; F.link = $('#f-link').value; F.nota = $('#f-nota').value; F.precisa = $('#f-precisa').checked;
+}
+function desenharForm(){
+  const F = E.form;
+  const precoV = F.precoTxt != null ? F.precoTxt : precoTexto(F.preco);
+  abrirFolha(`<h2 id="folha-titulo">${F.id ? 'Editar item' : 'Novo item'}</h2>
+    ${F.aviso ? `<div class="aviso-form${F.erro ? ' erro' : ''}">${esc(F.aviso)}</div>` : ''}
+    <form data-f="item" style="display:grid;gap:12px" novalidate>
+      <div class="foto-form">${link(F.imagem) ? `<img class="mini" src="${link(F.imagem)}" alt="Foto do item" referrerpolicy="no-referrer">` : `<div class="mini">${PRESENTE}</div>`}
+        <div class="lado"><div class="par"><label class="bt leve" style="cursor:pointer">${F.imagem ? 'Trocar foto' : 'Escolher foto'}<input type="file" id="f-arquivo" accept="image/*" hidden></label>
+          ${F.imagem ? '<button class="bt leve" type="button" data-a="tirar-foto">Tirar</button>' : ''}</div>
+          <div class="par"><input type="url" id="f-foto-url" placeholder="ou link de uma imagem" aria-label="Endereço de uma imagem" style="flex:1 1 150px;min-height:40px;padding:6px 10px;font-size:14px">
+            <button class="bt leve" type="button" data-a="foto-url">Usar</button></div></div></div>
+      <label class="campo"><span>Nome</span><input type="text" id="f-titulo" maxlength="200" value="${esc(F.titulo)}" required></label>
+      <div class="duas"><label class="campo"><span>Preço (R$)</span><input type="text" id="f-preco" inputmode="decimal" placeholder="129,90" value="${esc(precoV)}"></label>
+        <label class="campo"><span>Loja</span><input type="text" id="f-loja" maxlength="40" value="${esc(F.loja || '')}"></label></div>
+      <label class="campo"><span>Link</span><input type="url" id="f-link" inputmode="url" placeholder="https://" value="${esc(F.link || '')}"></label>
+      <label class="campo"><span>Observação (tamanho, cor, dica)</span><input type="text" id="f-nota" maxlength="200" value="${esc(F.nota || '')}" placeholder="Ex.: tamanho 4, qualquer cor"></label>
+      <label class="marca"><input type="checkbox" id="f-precisa" ${F.precisa ? 'checked' : ''}><span>Ela está precisando <span class="dica">(aparece primeiro, com etiqueta)</span></span></label>
+      <div class="pe">${F.id ? `<button class="bt perigo esq" type="button" data-a="apagar">${F.confirmaApagar ? 'Toque de novo pra tirar' : 'Tirar da lista'}</button>` : ''}
+        ${F.id && F.link ? '<button class="bt leve" type="button" data-a="rebuscar">Buscar de novo no link</button>' : ''}
+        <button class="bt leve" type="button" data-a="fechar">Cancelar</button><button class="bt forte" type="submit">Salvar</button></div>
+    </form>`);
+}
+function avisoForm(msg, erro){ lerForm(); E.form.aviso = msg; E.form.erro = !!erro; desenharForm(); }
+
+// ----- fotos -----
+const caminhoDaFoto = u => u && u.startsWith(FOTOS) ? u.slice(FOTOS.length) : null;
+function apagarFoto(u){ const c = caminhoDaFoto(u); if(c && sb) sb.storage.from('liz').remove([c]).catch(() => {}); }
+function trocarFoto(nova){
+  const F = E.form;
+  if(F.fotoNova && F.fotoNova !== nova) apagarFoto(F.fotoNova);          // a anterior desta sessão não vai ser usada
+  else if(!F.fotoNova && F.imagem && F.id && !F.fotoAntiga) F.fotoAntiga = F.imagem; // a que já estava salva: apaga só ao salvar
+  F.fotoNova = caminhoDaFoto(nova) ? nova : null; F.imagem = nova;
+}
+async function encolher(arquivo){
+  const url = URL.createObjectURL(arquivo);
+  try{
+    const img = await new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = falha; i.src = url; });
+    const max = 1200, f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .86));
+  }finally{ URL.revokeObjectURL(url); }
+}
+async function enviarArquivo(arquivo){
+  lerForm();
+  try{
+    const blob = await encolher(arquivo); if(!blob) throw new Error('imagem');
+    const nome = crypto.randomUUID() + '.jpg';
+    const {error} = await sb.storage.from('liz').upload(nome, blob, {contentType:'image/jpeg', cacheControl:'31536000'});
+    if(error) throw error;
+    if(!E.form) { apagarFoto(FOTOS + nome); return; }
+    trocarFoto(FOTOS + nome); E.form.aviso = ''; desenharForm();
+  }catch(e){ console.error(e); if(E.form) avisoForm('Não deu pra enviar essa foto. Tenta outra imagem.', true); }
+}
+
+// ----- pedir pra função abrir o link -----
+async function abrirLink(corpo){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) throw {erro:'login'};
+  let r;
+  try{ r = await fetch(FN, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:'Bearer ' + session.access_token}, body:JSON.stringify(corpo)}); }
+  catch(_){ throw {erro:'rede'}; }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw {erro:j.erro || 'interno', loja:j.loja};
+  return j;
+}
+function explica(e){
+  switch(e && e.erro){
+    case 'login': return 'Seu login expirou. Entre de novo.';
+    case 'sem_acesso': return 'Esta conta não cuida da lista.';
+    case 'rede': return 'Sem conexão com o servidor. Confere a internet e tenta de novo.';
+    case 'link_invalido': return 'Esse link não parece certo. Copie de novo na loja.';
+    case 'nao_abriu': return `${e.loja ? 'A loja ' + e.loja : 'Essa loja'} não deixou abrir a página daqui. Preenche à mão: é rapidinho.`;
+    case 'sem_dados': return 'Abri a página, mas não achei os dados do produto. Preenche à mão: é rapidinho.';
+    case 'foto_nao_abriu': return 'Não consegui pegar essa imagem. Salve a foto no aparelho e use “Escolher foto”.';
+    default: return 'Algo deu errado no servidor. Tenta de novo.';
+  }
+}
+function faltou(j){
+  const f = []; if(!j.titulo) f.push('o nome'); if(j.preco == null) f.push('o preço'); if(!j.imagem) f.push('a foto');
+  if(!f.length) return 'Confere se está tudo certo e salva.';
+  const lista = f.length > 1 ? f.slice(0, -1).join(', ') + ' nem ' + f[f.length - 1] : f[0];
+  return `Não achei ${lista} nessa página. Completa aí antes de salvar.`;
+}
+async function buscarNovo(url){
+  E.buscando = true; desenharAdmin();
+  try{
+    const j = await abrirLink({url});
+    E.buscando = false; $('#novo-link').value = ''; desenharAdmin();
+    folhaItem({titulo:j.titulo || '', preco:j.preco, imagem:j.imagem, loja:j.loja || '', link:url, fotoNova:caminhoDaFoto(j.imagem) ? j.imagem : null}, faltou(j));
+  }catch(e){
+    E.buscando = false; desenharAdmin();
+    if(e.erro === 'nao_abriu' || e.erro === 'sem_dados'){ $('#novo-link').value = ''; folhaItem({link:url, loja:e.loja || ''}, explica(e), true); }
+    else if(e.erro === 'login'){ toast(explica(e), true); E.admin = false; desenhar(); folhaEntrar(); }
+    else toast(explica(e), true);
+  }
+}
+
+// ====================== ações ======================
+const acoes = {
+  recarregar: () => { E.erro = false; E.itens = null; E.retrato = null; desenhar(); carregar(); },
+  filtro: el => { E.filtro = el.dataset.id; desenhar(); },
+  fechar: () => fecharFolha(),
+  comprei: el => folhaComprei(el.dataset.id),
+  desfazer: async el => {
+    const id = el.dataset.id; el.disabled = true;
+    const {data, error} = await sb.rpc('liz_desfazer', {p_item:id, p_token:E.meus[id] || ''});
+    if(error){ el.disabled = false; toast('Não deu pra desfazer agora. Tenta de novo.', true); return; }
+    delete E.meus[id]; guardar('liz_meus', E.meus);
+    toast(data ? 'Pronto, o item voltou pra lista.' : 'Esse item já tinha sido desmarcado.');
+    carregar();
+  },
+  entrar: () => { if(E.admin){ E.visita = !E.visita; desenhar(); window.scrollTo({top:0}); } else folhaEntrar(); },
+  sair: async () => { await sb.auth.signOut({scope:'local'}); }, // só neste aparelho
+  copiar: async () => {
+    const u = location.origin + location.pathname;
+    try{ await navigator.clipboard.writeText(u); toast('Link copiado. É só colar no WhatsApp.'); }
+    catch(_){ window.prompt('Copie o link da lista:', u); }
+  },
+  novo: () => folhaItem({}),
+  editar: el => { const it = E.itens.find(x => x.id === el.dataset.id); if(it) folhaItem({...it}); },
+  desmarcar: async el => {
+    const id = el.dataset.id; el.disabled = true;
+    const a = await sb.from('liz_compras').delete().eq('item_id', id);
+    const b = await sb.from('liz_itens').update({comprado_em:null}).eq('id', id);
+    if(a.error || b.error){ el.disabled = false; toast('Não deu pra desmarcar agora. Tenta de novo.', true); return; }
+    toast('Desmarcado. O item voltou pra lista.'); carregar();
+  },
+  'tirar-foto': () => { lerForm(); trocarFoto(null); desenharForm(); },
+  'foto-url': async el => {
+    const u = $('#f-foto-url').value.trim(); if(!u) { $('#f-foto-url').focus(); return; }
+    lerForm(); el.disabled = true; el.textContent = 'Pegando…';
+    try{ const j = await abrirLink({acao:'foto', url:u}); if(!E.form){ apagarFoto(j.imagem); return; } trocarFoto(j.imagem); E.form.aviso = ''; desenharForm(); }
+    catch(e){ if(E.form) avisoForm(explica(e), true); }
+  },
+  rebuscar: async el => {
+    lerForm(); const F = E.form, url = (F.link || '').trim(); if(!url) return;
+    el.disabled = true; el.textContent = 'Abrindo a página…';
+    try{
+      const j = await abrirLink({url}); if(E.form !== F){ apagarFoto(j.imagem); return; }
+      if(j.preco != null){ F.preco = j.preco; F.precoTxt = precoTexto(j.preco); }
+      if(j.imagem) trocarFoto(j.imagem);
+      if(!F.titulo.trim() && j.titulo) F.titulo = j.titulo;
+      if(!F.loja.trim() && j.loja) F.loja = j.loja;
+      F.aviso = j.preco != null || j.imagem ? 'Atualizei com o que a loja mostra agora. Confere e salva.' : 'A página abriu, mas não trouxe preço nem foto desta vez.'; F.erro = false; desenharForm();
+    }catch(e){ if(E.form === F) avisoForm(explica(e), true); }
+  },
+  apagar: async el => {
+    const F = E.form; lerForm();
+    if(!F.confirmaApagar){ F.confirmaApagar = true; desenharForm(); return; }
+    el.disabled = true;
+    const {error} = await sb.from('liz_itens').delete().eq('id', F.id);
+    if(error){ avisoForm('Não deu pra tirar agora. Tenta de novo.', true); return; }
+    apagarFoto(F.fotoAntiga || F.imagem); if(F.fotoNova && F.fotoNova !== F.imagem) apagarFoto(F.fotoNova);
+    F.fotoNova = null; fecharFolha(); toast('Item tirado da lista.'); carregar();
+  },
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a]'); if(!el || el.disabled) return;
+  const f = acoes[el.dataset.a]; if(f) f(el);
+});
+document.addEventListener('change', ev => {
+  if(ev.target.id === 'f-arquivo' && ev.target.files[0]){ const l = ev.target.closest('label'); l.firstChild.textContent = 'Enviando…'; enviarArquivo(ev.target.files[0]); }
+});
+document.addEventListener('submit', async ev => {
+  const f = ev.target.dataset.f; if(!f) return; ev.preventDefault();
+  const bt = ev.target.querySelector('button[type=submit]');
+  if(f === 'buscar'){
+    const u = $('#novo-link').value.trim(); if(u && !E.buscando) buscarNovo(u);
+  }else if(f === 'comprei'){
+    const id = E.folha.id, nome = $('#c-nome').value.trim(); bt.disabled = true;
+    const {data, error} = await sb.rpc('liz_comprar', {p_item:id, p_nome:nome || null});
+    if(error){ bt.disabled = false; toast('Não deu pra marcar agora. Tenta de novo.', true); return; }
+    guardar('liz_nome', nome);
+    fecharFolha();
+    if(data){ E.meus[id] = data; guardar('liz_meus', E.meus); toast('Marcado! A Liz agradece.'); }
+    else toast('Alguém marcou este um pouquinho antes de você.', true);
+    carregar();
+  }else if(f === 'entrar'){
+    bt.disabled = true;
+    const {error} = await sb.auth.signInWithPassword({email:$('#l-email').value.trim(), password:$('#l-senha').value});
+    if(error){ folhaEntrar(/invalid/i.test(error.message) ? 'E-mail ou senha não conferem.' : 'Não deu pra entrar agora. Tenta de novo.'); return; }
+    const admin = await conferirAdmin();
+    if(admin){ E.visita = false; fecharFolha(); desenhar(); toast('Pronto, pode montar a lista.'); }
+    else folhaEntrar('Esta conta não cuida da lista.');
+  }else if(f === 'item'){
+    lerForm(); const F = E.form;
+    const titulo = F.titulo.trim(), preco = lerPreco(F.precoTxt), url = F.link.trim();
+    if(!titulo){ avisoForm('Falta o nome do item.', true); $('#f-titulo').focus(); return; }
+    if(Number.isNaN(preco)){ avisoForm('Não entendi o preço. Escreva assim: 129,90', true); $('#f-preco').focus(); return; }
+    if(url && !/^https?:\/\//i.test(url)){ avisoForm('O link precisa começar com https://', true); $('#f-link').focus(); return; }
+    if(F.imagem && !/^https:\/\//i.test(F.imagem)){ avisoForm('Essa foto não pode ser usada. Escolha outra.', true); return; }
+    bt.disabled = true;
+    const linha = {titulo, preco, imagem:F.imagem || null, loja:F.loja.trim() || null, link:url || null, nota:F.nota.trim() || null, precisa:F.precisa};
+    const r = F.id ? await sb.from('liz_itens').update(linha).eq('id', F.id) : await sb.from('liz_itens').insert(linha);
+    if(r.error){ console.error(r.error); avisoForm('Não deu pra salvar agora. Tenta de novo.', true); return; }
+    if(F.fotoAntiga && F.fotoAntiga !== F.imagem) apagarFoto(F.fotoAntiga);
+    F.fotoNova = null; // agora a foto pertence ao item
+    fecharFolha(); toast(F.id ? 'Item atualizado.' : 'Item na lista.'); carregar();
+  }
+});
+document.addEventListener('error', ev => { // foto que não abre vira o desenho do presente
+  const t = ev.target; if(!t || t.tagName !== 'IMG' || !t.parentElement) return;
+  const d = document.createElement('div'); d.className = t.classList.contains('mini') ? 'mini' : 'sem'; d.innerHTML = PRESENTE;
+  if(!t.classList.contains('mini') && t.closest('.resumo')) d.style.cssText = 'display:grid;place-items:center;color:var(--roxo)';
+  t.replaceWith(d);
+}, true);
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('#fundo').hidden) fecharFolha(); });
+$('#fundo').addEventListener('click', ev => { if(ev.target.id === 'fundo' && E.folha && E.folha.tipo !== 'item') fecharFolha(); });
+
+// a lista se atualiza sozinha: quem está com a página aberta vê quando outra pessoa marca um item
+const atualizar = () => { if(document.visibilityState === 'visible' && $('#fundo').hidden && !E.buscando) carregar(); };
+document.addEventListener('visibilitychange', atualizar);
+setInterval(atualizar, 45000);
+
+if(sb) sb.auth.onAuthStateChange(ev => {
+  if(ev === 'SIGNED_OUT'){ E.admin = false; E.visita = false; E.compras = {}; if(E.folha && E.folha.tipo !== 'comprei') fecharFolha(); desenhar(); }
+  else if(ev === 'SIGNED_IN' && !E.admin) setTimeout(conferirAdmin, 0);
+});
+desenhar();
+carregar().then(conferirAdmin);
+</script>
+</body></html>
