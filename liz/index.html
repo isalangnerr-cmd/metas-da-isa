@@ -2,7 +2,7 @@
 <title>Lista da Liz</title>
 <meta name="description" content="Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Marque na lista pra ninguém repetir.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFF4E4">
+<meta name="theme-color" content="#FFF0F8">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lista da Liz">
 <meta property="og:description" content="Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Marque na lista pra ninguém repetir.">
@@ -16,11 +16,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
 <style>
 /* Lista da Liz: lista de presentes aberta pra quem tem o link.
-   Mesma família do Metas da Isa (vinho, cereja e creme, Fredoka + Nunito), em versão clara, com o amarelo da Liz.
+   Mesmas letras do Metas da Isa (Fredoka + Nunito), em versão clara, rosa e roxa.
    Quem visita vê os itens e marca "Comprei". Quem cuida da lista entra com o login do Metas da Isa e cola os links. */
 :root{
-  --bg:#FFF4E4; --card:#FFFFFF; --ink:#2E0F17; --muted:#76505A; --line:#EBD3BC; --suave:#FFE8C7;
-  --cereja:#FF4D6A; --liz:#E9B949; --ok:#1F7A4A; --erro:#B3261E;
+  --bg:#FFF0F8; --card:#FFFFFF; --ink:#3A1259; --muted:#77598C; --line:#EACDEB; --suave:#F5E1FB;
+  --rosa:#FF66AE; --roxo:#B98AF2; --ok:#7A2FC0; --erro:#B3261E;
   --display:"Fredoka","Baloo 2",ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;
   --body:"Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:20px; color-scheme:light;
@@ -34,13 +34,13 @@ p{margin:0}
 a{color:inherit}
 button,input,textarea{font:inherit;color:inherit}
 img{max-width:100%;display:block}
-:focus-visible{outline:3px solid var(--cereja);outline-offset:2px}
+:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
 
 .pagina{max-width:1080px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
 
 /* ----- topo ----- */
 .topo{display:flex;gap:14px;align-items:center;margin-bottom:10px}
-.selo{flex:none;width:58px;height:58px;border-radius:20px;background:var(--liz);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;transform:rotate(-5deg)}
+.selo{flex:none;width:58px;height:58px;border-radius:20px;background:var(--roxo);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:grid;place-items:center;transform:rotate(-5deg)}
 .selo svg{width:32px;height:32px}
 .topo h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.01em}
 .topo small{display:block;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
@@ -57,8 +57,8 @@ img{max-width:100%;display:block}
 .bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:2px solid var(--ink);background:var(--card);
   padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer;min-height:42px;text-decoration:none;color:var(--ink);text-align:center;line-height:1.15}
 .bt:hover{background:var(--suave)}
-.bt.forte{background:var(--cereja);box-shadow:0 3px 0 var(--ink)}
-.bt.forte:hover{filter:brightness(1.05);background:var(--cereja)}
+.bt.forte{background:var(--rosa);box-shadow:0 3px 0 var(--ink)}
+.bt.forte:hover{filter:brightness(1.05);background:var(--rosa)}
 .bt.forte:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .bt.leve{border-color:var(--line)}
 .bt.perigo{color:var(--erro);border-color:var(--line)}
@@ -69,12 +69,12 @@ img{max-width:100%;display:block}
 .grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (min-width:640px){.grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
 @media (min-width:920px){.grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.item{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);box-shadow:0 5px 0 var(--liz);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.item{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);box-shadow:0 5px 0 var(--roxo);display:flex;flex-direction:column;overflow:hidden;min-width:0}
 .foto{position:relative;aspect-ratio:1/1;background:#fff;border-bottom:2px solid var(--line)}
 .foto img{width:100%;height:100%;object-fit:contain;padding:8px}
-.foto .sem{position:absolute;inset:0;display:grid;place-items:center;background:var(--suave);color:var(--liz)}
+.foto .sem{position:absolute;inset:0;display:grid;place-items:center;background:var(--suave);color:var(--roxo)}
 .foto .sem svg{width:44%;height:44%}
-.etiqueta{position:absolute;left:8px;top:8px;background:var(--liz);border:2px solid var(--ink);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}
+.etiqueta{position:absolute;left:8px;top:8px;background:var(--roxo);border:2px solid var(--ink);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}
 .carimbo{position:absolute;inset:auto 0 12px 0;margin:0 auto;width:max-content;max-width:90%;background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;font-family:var(--display);font-size:14px;transform:rotate(-4deg)}
 .corpo{padding:10px 12px 4px;display:grid;gap:3px;flex:1 1 auto;align-content:start}
 .corpo h3{font-family:var(--body);font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
@@ -85,7 +85,7 @@ img{max-width:100%;display:block}
 .acoes{padding:8px 12px 12px;display:grid;gap:7px}
 .acoes .dupla{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 
-.item.comprado{border-color:var(--line);box-shadow:none;background:#FBF3E8}
+.item.comprado{border-color:var(--line);box-shadow:none;background:#FAF0F8}
 .item.comprado .foto img,.item.comprado .foto .sem{filter:grayscale(1);opacity:.55}
 .item.comprado .corpo{color:var(--muted)}
 .item.comprado .corpo h3,.item.comprado .preco{color:var(--muted)}
@@ -99,7 +99,7 @@ img{max-width:100%;display:block}
 .vazio h2{color:var(--ink);font-size:22px;margin-bottom:6px}
 .vazio .bt{margin-top:14px}
 .esqueleto{border-color:var(--line);box-shadow:none}
-.esqueleto .foto,.esqueleto .linha{background:linear-gradient(90deg,#F6E6D2 25%,#FBF0E0 50%,#F6E6D2 75%);background-size:200% 100%;animation:brilho 1.2s linear infinite}
+.esqueleto .foto,.esqueleto .linha{background:linear-gradient(90deg,#F3DDF0 25%,#FAEBF8 50%,#F3DDF0 75%);background-size:200% 100%;animation:brilho 1.2s linear infinite}
 .esqueleto .linha{height:14px;border-radius:7px;margin:10px 12px}
 @keyframes brilho{to{background-position:-200% 0}}
 
@@ -118,17 +118,17 @@ textarea{resize:vertical;min-height:70px}
 .campo > span{font-size:13px;font-weight:800;color:var(--muted)}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .marca{display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer}
-.marca input{width:22px;height:22px;accent-color:var(--cereja);flex:none}
+.marca input{width:22px;height:22px;accent-color:var(--rosa);flex:none}
 .aviso-form{border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;background:var(--suave)}
-.aviso-form.erro{background:#FDE7E4;color:var(--erro)}
+.aviso-form.erro{background:#FFE1E1;color:var(--erro)}
 .foto-form{display:flex;gap:12px;align-items:center}
-.foto-form .mini{flex:none;width:96px;height:96px;border-radius:16px;border:2px solid var(--line);background:#fff;object-fit:contain;display:grid;place-items:center;color:var(--liz)}
+.foto-form .mini{flex:none;width:96px;height:96px;border-radius:16px;border:2px solid var(--line);background:#fff;object-fit:contain;display:grid;place-items:center;color:var(--roxo)}
 .foto-form .mini svg{width:40px;height:40px}
 .foto-form .lado{display:grid;gap:7px;flex:1;min-width:0}
 .foto-form .lado .par{display:flex;gap:7px;flex-wrap:wrap}
 
 /* ----- folha (janela) ----- */
-.fundo{position:fixed;inset:0;background:rgba(46,15,23,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:0}
+.fundo{position:fixed;inset:0;background:rgba(58,18,89,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:0}
 .folha{background:var(--bg);border:2px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;
   padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px;animation:sobe .18s ease-out}
 .folha h2{font-size:22px}
@@ -150,7 +150,7 @@ textarea{resize:vertical;min-height:70px}
 <main class="pagina">
   <header>
     <div class="topo">
-      <div class="selo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2E0F17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
+      <div class="selo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#3A1259" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
       <div><small>Lista de presentes</small><h1>Lista da Liz</h1></div>
     </div>
     <p class="intro">Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Toque em <b>Comprei</b> pra ninguém repetir.</p>
@@ -323,7 +323,7 @@ function fecharFolha(){
   E.folha = null; E.form = null; $('#fundo').hidden = true; $('#folha').innerHTML = ''; document.body.style.overflow = '';
 }
 function resumo(it){
-  return `<div class="resumo">${link(it.imagem) ? `<img src="${link(it.imagem)}" alt="" referrerpolicy="no-referrer">` : `<div class="sem" style="display:grid;place-items:center;color:var(--liz)">${PRESENTE}</div>`}
+  return `<div class="resumo">${link(it.imagem) ? `<img src="${link(it.imagem)}" alt="" referrerpolicy="no-referrer">` : `<div class="sem" style="display:grid;place-items:center;color:var(--roxo)">${PRESENTE}</div>`}
     <div><b>${esc(it.titulo)}</b>${it.preco != null ? `<div class="dica">${dinheiro(it.preco)}</div>` : ''}</div></div>`;
 }
 function folhaComprei(id){
@@ -569,7 +569,7 @@ document.addEventListener('submit', async ev => {
 document.addEventListener('error', ev => { // foto que não abre vira o desenho do presente
   const t = ev.target; if(!t || t.tagName !== 'IMG' || !t.parentElement) return;
   const d = document.createElement('div'); d.className = t.classList.contains('mini') ? 'mini' : 'sem'; d.innerHTML = PRESENTE;
-  if(!t.classList.contains('mini') && t.closest('.resumo')) d.style.cssText = 'display:grid;place-items:center;color:var(--liz)';
+  if(!t.classList.contains('mini') && t.closest('.resumo')) d.style.cssText = 'display:grid;place-items:center;color:var(--roxo)';
   t.replaceWith(d);
 }, true);
 document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('#fundo').hidden) fecharFolha(); });
