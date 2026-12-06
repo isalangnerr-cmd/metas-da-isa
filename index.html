@@ -624,6 +624,13 @@ h1,h2{font-weight:700}
 .org-feito .btn{margin-top:8px;min-height:34px;padding:6px 12px;font-size:13px;text-decoration:none}
 .gs-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
 .gs-linha .chip{padding:3px 10px;font-size:12px}
+.dia-passado{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface);border:2px dashed var(--line);border-radius:16px;padding:8px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
+.dia-ver .chips{display:flex;gap:6px}
+button.cal-d:not(.tem){cursor:pointer}
+.cal-leit{margin-bottom:18px}
+.cal-leit .cal-d.tem{background:var(--creme)}
+.sem-nav{margin:-2px 0 10px}
+.sem-nav b{min-width:120px}
 @media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){.pote,.seq,.selo{transform:none}}
 @media (prefers-reduced-motion:reduce){.org-spin,.org-acoes .ouvindo{animation:none}}
@@ -1134,6 +1141,29 @@ function liDia(k){
   state.geral = g; saveGeral(); render();
   const s = leitStreak(g); toast(on ? `marcado: li ${k===dk()?'hoje':'ontem'} 📖 · 🔥 ${s} dia${s===1?'':'s'} seguidos` : `desmarcado ${k===dk()?'hoje':'ontem'}`);
 }
+/* calendário dos dias de leitura: tocar num dia passado marca ou desmarca */
+function liDiaCal(k){
+  if(!k || k > dk()) return;
+  const g = clone(state.geral || defGeral()); g.leituraDias = Object.assign({}, g.leituraDias || {});
+  const on = !g.leituraDias[k]; if(on) g.leituraDias[k] = true; else delete g.leituraDias[k];
+  state.geral = g; saveGeral(); render();
+  const s = leitStreak(g); toast(`${on ? 'marcado' : 'desmarcado'}: ${fmtD(k)} 📖 · 🔥 ${s} dia${s===1?'':'s'} seguidos`);
+}
+function vCalLeitura(){
+  const g = state.geral || defGeral(), ds = g.leituraDias || {}, hoje = dk(), m = ui.mesLeit || hoje.slice(0,7);
+  const ini = new Date(+m.slice(0,4), +m.slice(5,7)-1, 1), nDias = new Date(+m.slice(0,4), +m.slice(5,7), 0).getDate(), vazio = (ini.getDay()+6) % 7;
+  let cel = '', n = 0; for(let i=0;i<vazio;i++) cel += '<span class="cal-v"></span>';
+  for(let dd=1; dd<=nDias; dd++){
+    const k = m + '-' + String(dd).padStart(2,'0'), on = !!ds[k]; if(on) n++;
+    const cls = [on ? 'tem' : '', k === hoje ? 'hoje' : ''].join(' ');
+    cel += k <= hoje ? `<button class="cal-d ${cls}" data-act="liDiaCal" data-d="${k}" aria-pressed="${on}" aria-label="${dd}: ${on ? 'li, toca pra desmarcar' : 'não marcado, toca pra marcar que li'}"><small>${dd}</small><span>${on ? '📖' : ''}</span></button>`
+                     : `<span class="cal-d ${cls}"><small>${dd}</small></span>`;
+  }
+  return `<section class="cal-leit"><div class="sec-h"><div><h2>meus dias de leitura</h2><p class="hint">toca num dia pra marcar ou desmarcar que você leu. errou ou esqueceu? é só corrigir aqui ✦</p></div>
+      <div class="mes-nav"><button class="chip" data-act="mesLeit" data-d="-1" aria-label="Mês anterior">‹</button><b>${esc(nomeMes(m))}</b><button class="chip" data-act="mesLeit" data-d="1" ${m >= hoje.slice(0,7) ? 'disabled' : ''} aria-label="Próximo mês">›</button></div></div>
+    <p class="hint num" style="margin:-4px 0 8px">${n} dia${n===1?'':'s'} lendo em ${esc(nomeMes(m))}</p>
+    <div class="cal"><span class="cal-h">S</span><span class="cal-h">T</span><span class="cal-h">Q</span><span class="cal-h">Q</span><span class="cal-h">S</span><span class="cal-h">S</span><span class="cal-h">D</span>${cel}</div></section>`;
+}
 const topo = () => { const r = document.getElementById('rola'); if(r) r.scrollTo({top:0}); };
 function setPagina(id, val){
   const v = +String(val).replace(',','.').replace('%',''); if(val==='' || isNaN(v)) return;
@@ -1403,22 +1433,25 @@ function rascunho(k){
   if(!ui.dr[k]){ const e = state.diario[k]; ui.dr[k] = e ? {humor: +e.humor || 0, r: [...(e.respostas || ['','',''])]} : {humor:0, r:['','','']}; }
   return ui.dr[k];
 }
-function guardaRascunho(){ try{ const k = dk(); localStorage.setItem(RASC, JSON.stringify(ui.dr && ui.dr[k] ? {[k]: ui.dr[k]} : {})); }catch(e){} }
-function setHumor(n){ const d = rascunho(dk()); d.humor = d.humor === n ? 0 : n; guardaRascunho(); render(); }
+const diaDiario = () => ui.diaEdit && ui.diaEdit < dk() ? ui.diaEdit : dk(); /* dia aberto no caderno: hoje ou um dia passado que ela escolheu */
+function guardaRascunho(){ try{ const ks = [dk(), ui.diaEdit].filter(Boolean), o = {}; ks.forEach(k => { if(ui.dr && ui.dr[k]) o[k] = ui.dr[k]; }); localStorage.setItem(RASC, JSON.stringify(o)); }catch(e){} }
+function setHumor(n){ const d = rascunho(diaDiario()); d.humor = d.humor === n ? 0 : n; guardaRascunho(); render(); }
+function abrirDiaDiario(k){ if(!k || k > dk()) return; ui.diaEdit = k === dk() ? null : k; ui.diaVer = null; render(); topo(); }
 function diaSeqDiario(){
   const d = new Date(); if(!state.diario[dk(d)]) d.setDate(d.getDate()-1);
   let n = 0; while(state.diario[dk(d)]){ n++; d.setDate(d.getDate()-1); } return n;
 }
 function salvarDiario(){
-  const k = dk(), d = rascunho(k), respostas = d.r.map(x => String(x || '').trim().slice(0, 4000));
+  const k = diaDiario(), d = rascunho(k), respostas = d.r.map(x => String(x || '').trim().slice(0, 4000));
   if(!respostas.some(Boolean)){ toast('escreve pelo menos uma resposta ✦'); return; }
   const ant = state.diario[k], agora = new Date().toISOString();
   const e = {id:k, dia:k, humor: d.humor || 0, perguntas: (ant && ant.perguntas) || perguntasDoDia(k), respostas, escritoEm: (ant && ant.escritoEm) || agora, atualizadoEm: agora, pts: (ant && ant.pts) || 0};
   let ganhou = 0;
-  if(!e.pts){ e.pts = 2; ganhou = 2; const g = clone(state.geral || defGeral()); addStars(g, 2); histAdd(g, k, 1); state.geral = g; saveGeral(); }
+  if(!e.pts && k === dk()){ e.pts = 2; ganhou = 2; const g = clone(state.geral || defGeral()); addStars(g, 2); histAdd(g, k, 1); state.geral = g; saveGeral(); }
   state.diario[k] = e; saveDoc('diario', k);
   delete ui.dr[k]; guardaRascunho();
   if(ganhou){ celebrate(0, false); render(); bump(); toast(`diário de hoje guardado 📔 +${ganhou} ${STAR} · ${pick(['que bom te ler ✦','página escrita, cabeça mais leve 🥹','isso também é cuidar de você ✦'])}`); }
+  else if(k !== dk()){ ui.diaEdit = null; ui.diaVer = k; ui.mesDiario = k.slice(0,7); render(); toast(`${ant ? 'dia atualizado' : 'dia guardado'}: ${fmtD(k)} ✦`); }
   else { render(); toast('diário atualizado ✦'); }
 }
 const mesMais = (m, n) => { const d = new Date(+m.slice(0,4), +m.slice(5,7)-1+n, 1); return dk(d).slice(0,7); };
@@ -1429,15 +1462,16 @@ function vLembreteDiario(){
   return `<button class="diario-lembrete" data-act="irDiario"><span class="dl-ic" aria-hidden="true">📔</span><span><b>diário de hoje</b><small>3 perguntinhas e uma carinha · +2 ${STAR}</small></span><span class="dl-seta" aria-hidden="true">→</span></button>`;
 }
 function vDiario(){
-  const k = dk(), d = rascunho(k), salvo = state.diario[k], pergs = (salvo && salvo.perguntas) || perguntasDoDia(k);
-  const hojeTxt = new Date().toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+  const k = diaDiario(), passado = k !== dk(), d = rascunho(k), salvo = state.diario[k], pergs = (salvo && salvo.perguntas) || perguntasDoDia(k);
+  const diaTxt = new Date(k + 'T12:00').toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
   const mudou = salvo && (d.humor !== (+salvo.humor || 0) || d.r.some((x,i) => String(x||'').trim() !== String((salvo.respostas||[])[i]||'')));
-  let html = `<section class="hello"><h1>diário ${STAR}</h1><p>${esc(hojeTxt)}${salvo ? ' · página de hoje escrita ✦' : ' · escrever hoje vale +2 ' + STAR}</p></section>
-  <section class="caderno" aria-label="Diário de hoje">
+  let html = `<section class="hello"><h1>diário ${STAR}</h1><p>${esc(diaTxt)}${passado ? (salvo ? ' · editando esse dia ✎' : ' · escrevendo um dia que passou') : salvo ? ' · página de hoje escrita ✦' : ' · escrever hoje vale +2 ' + STAR}</p></section>
+  ${passado ? `<div class="dia-passado"><span>✎ você tá ${salvo ? 'editando' : 'escrevendo'} <b>${esc(fmtD(k))}</b>${salvo ? '' : ' (dia que passou não ganha estrela)'}</span><button class="chip" data-act="diaHoje">voltar pra hoje</button></div>` : ''}
+  <section class="caderno" aria-label="Diário de ${esc(diaTxt)}">
     <div class="humor-q">como foi o dia?</div>
     <div class="humores" role="group" aria-label="Humor do dia">${[1,2,3,4,5].map(n => `<button class="hum" data-act="humor" data-n="${n}" aria-pressed="${d.humor===n}" aria-label="${CARAS_NOME[n]}">${CARAS[n]}</button>`).join('')}</div>
     ${pergs.map((q,i) => `<label class="pg"><span class="pg-q">${esc(q)}</span><textarea id="dr-${i}" data-dr="${i}" rows="3" maxlength="4000" placeholder="escreve aqui…">${esc(d.r[i] || '')}</textarea></label>`).join('')}
-    <div class="actions"><button class="btn red" data-act="salvarDiario" ${salvo && !mudou ? 'disabled' : ''}>${salvo ? (mudou ? 'salvar mudanças' : 'guardado ✦') : `guardar o dia · +2 ${STAR}`}</button></div>
+    <div class="actions"><button class="btn red" data-act="salvarDiario" ${salvo && !mudou ? 'disabled' : ''}>${salvo ? (mudou ? 'salvar mudanças' : 'guardado ✦') : passado ? 'guardar esse dia' : `guardar o dia · +2 ${STAR}`}</button></div>
   </section>`;
   html += vMesDiario();
   return html;
@@ -1450,8 +1484,9 @@ function vMesDiario(){
   let cel = ''; for(let i=0;i<vazio;i++) cel += '<span class="cal-v"></span>';
   for(let dd=1; dd<=nDias; dd++){
     const k = m + '-' + String(dd).padStart(2,'0'), e = state.diario[k];
-    const cls = [e ? 'tem' : '', k === hoje ? 'hoje' : '', ui.diaVer === k ? 'sel' : ''].join(' ');
+    const cls = [e ? 'tem' : '', k === hoje ? 'hoje' : '', ui.diaVer === k || ui.diaEdit === k ? 'sel' : ''].join(' ');
     cel += e ? `<button class="cal-d ${cls}" data-act="verDia" data-d="${k}" aria-label="${dd}: ${e.humor ? CARAS_NOME[e.humor] : 'escrito'}"><small>${dd}</small><span>${e.humor ? CARAS[e.humor] : '✎'}</span></button>`
+             : k <= hoje ? `<button class="cal-d ${cls}" data-act="escreverDia" data-d="${k}" aria-label="${dd}: escrever esse dia"><small>${dd}</small></button>`
              : `<span class="cal-d ${cls}"><small>${dd}</small></span>`;
   }
   const ver = ui.diaVer && ui.diaVer.startsWith(m) && state.diario[ui.diaVer];
@@ -1475,7 +1510,7 @@ function vMesDiario(){
     <div class="cal"><span class="cal-h">S</span><span class="cal-h">T</span><span class="cal-h">Q</span><span class="cal-h">Q</span><span class="cal-h">S</span><span class="cal-h">S</span><span class="cal-h">D</span>${cel}</div>
     ${ver ? `<div class="dia-ver"><div class="nivel-row"><b>${esc(new Date(ui.diaVer+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</b><span>${ver.humor ? CARAS[ver.humor] + ' ' + CARAS_NOME[ver.humor] : ''}</span></div>
       ${(ver.perguntas||[]).map((q,i) => `<p><small>${esc(q)}</small>${esc((ver.respostas||[])[i] || '—')}</p>`).join('')}
-      <button class="chip" data-act="verDia" data-d="${ui.diaVer}">fechar</button></div>` : (ents.length ? '<p class="hint">toca num dia com carinha pra reler o que você escreveu.</p>' : '')}
+      <div class="chips"><button class="chip" data-act="escreverDia" data-d="${ui.diaVer}">✎ editar</button><button class="chip" data-act="verDia" data-d="${ui.diaVer}">fechar</button></div></div>` : '<p class="hint">toca num dia com carinha pra reler ou editar. esqueceu de escrever algum dia? toca nele vazio ✦</p>'}
     ${claude}
   </section>`;
 }
@@ -1737,7 +1772,7 @@ function vGsStatus(){
 }
 document.addEventListener('input', e => {
   const t = e.target;
-  if(t.matches && t.matches('[data-dr]')){ const d = rascunho(dk()); d.r[+t.dataset.dr] = t.value; guardaRascunho();
+  if(t.matches && t.matches('[data-dr]')){ const d = rascunho(diaDiario()); d.r[+t.dataset.dr] = t.value; guardaRascunho();
     const b = document.querySelector('[data-act="salvarDiario"]'); if(b && b.disabled){ b.disabled = false; b.textContent = 'salvar mudanças'; } return; }
   if(t.matches && t.matches('[data-org-txt]')){ org.texto = t.value; return; }
   if(t.matches && t.matches('[data-org-f]')){ const [i, campo] = t.dataset.orgF.split(':'); const it = org.res && org.res.itens[+i]; if(it) it[campo] = campo === 'pct' ? (t.value === '' ? -1 : +t.value) : t.value; }
@@ -1750,7 +1785,7 @@ document.addEventListener('change', e => {
 /* ---------- render ---------- */
 function render(){
   // guarda o que estava sendo digitado
-  const keep = {}; document.querySelectorAll('#view input[id], #view select[id], #view textarea[id]').forEach(el => keep[el.id] = el.value);
+  const keep = {}; document.querySelectorAll('#view input[id], #view select[id], #view textarea[id]:not([data-dr])').forEach(el => keep[el.id] = el.value);
   const focusId = document.activeElement && document.activeElement.id;
   renderTop();
   const v = $('#view');
@@ -1772,11 +1807,13 @@ function render(){
   document.querySelectorAll('.tab').forEach(t => { if(t.dataset.tab===ui.tab) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
   document.body.dataset.view = ui.tab;
 }
+/* semana mostrada nas bolinhas dos hábitos (0 = esta, -1 = a passada…) */
+function semHab(){ const d = new Date(); d.setDate(d.getDate() + 7*(ui.semHab||0)); return semanaKey(d); }
 function habRow(h, full){
-  const hoje = dk(), feito = !!(h.dias||{})[hoje], cor = (AREAS[h.area]||AREAS.saude).cor, meta = +h.metaSemana || 7, n = habSemana(h), s = habStreak(h);
-  const sub = `${meta>=7?'todo dia':meta+'x por semana'} · <span class="num">${n}/${meta}</span> nesta semana${s>1?` · 🔥 ${s} dias`:''}`;
+  const hoje = dk(), feito = !!(h.dias||{})[hoje], cor = (AREAS[h.area]||AREAS.saude).cor, meta = +h.metaSemana || 7, outra = full && (ui.semHab||0) < 0, n = habSemana(h, outra ? semHab() : semanaKey()), s = habStreak(h);
+  const sub = `${meta>=7?'todo dia':meta+'x por semana'} · <span class="num">${n}/${meta}</span> ${outra ? 'nessa semana' : 'nesta semana'}${s>1?` · 🔥 ${s} dias`:''}`;
   let dots = '';
-  if(full){ const ini = new Date(semanaKey()+'T12:00');
+  if(full){ const ini = new Date(semHab()+'T12:00');
     dots = '<div class="hdots">' + DN.map((nm,i) => { const x = new Date(ini); x.setDate(x.getDate()+i); const k = dk(x); const ok = (h.dias||{})[k];
       return `<button class="hd ${ok?'ok':''} ${k===hoje?'hoje':''}" data-act="habDia" data-id="${esc(h.id)}" data-d="${k}" ${k>hoje?'disabled':''} aria-pressed="${!!ok}" aria-label="${esc(h.titulo)}, ${nm}">${nm[0].toUpperCase()}</button>`; }).join('') + '</div>'; }
   return `<li class="step hab ${feito?'done':''}" style="--area:${cor}">
@@ -1865,6 +1902,7 @@ function vLeituras(){
   const media = durs.length ? Math.round(durs.reduce((a,b)=>a+b,0)/durs.length) : 0;
   return `<div class="lstats"><div><b class="num">${noAno}</b><small>lidos em ${ano}</small></div><div><b class="num">${pag.toLocaleString('pt-BR')}</b><small>páginas em ${ano}</small></div><div><b class="num">${seq ? '🔥 '+seq : '0'}</b><small>dia${seq===1?'':'s'} lendo seguidos</small></div><div><b class="num">${media || '–'}</b><small>${media ? `dias por livro (média)` : 'dias por livro: aparece no 1º terminado'}</small></div></div>
   <section style="margin-bottom:14px">${vMetaLeit(true)}</section>
+  ${vCalLeitura()}
   ${bloco('lendo agora', lendo, 'nenhum livro aberto. escolhe um da fila e toca em "começar".')}
   ${bloco('quero ler', quero, 'a fila tá vazia. anota o próximo aqui embaixo.')}
   ${bloco('lidos', lidos, 'quando terminar um livro, ele vem pra cá.')}
@@ -1877,7 +1915,9 @@ function vDiaADia(){
   const pend = ordTar(ts.filter(t=>!t.feita)), feitas = ts.filter(t=>t.feita).sort((a,b)=>String(b.feitaEm||'').localeCompare(String(a.feitaEm||'')));
   const hojeN = hs.filter(h=>(h.dias||{})[hoje]).length;
   return `
-  <section><div class="sec-h"><div><h2>hábitos</h2><p class="hint">a estrela marca hoje. as letrinhas são os dias desta semana: esqueceu de marcar ontem, toca nela. +1 por dia, +3 quando bate a meta da semana.</p></div><span class="hint num">${hojeN} de ${hs.length} hoje</span></div>
+  <section><div class="sec-h"><div><h2>hábitos</h2><p class="hint">a estrela marca hoje. as letrinhas são os dias da semana: esqueceu de marcar ou marcou errado, toca nela. +1 por dia, +3 quando bate a meta da semana.</p></div><span class="hint num">${hojeN} de ${hs.length} hoje</span></div>
+    ${hs.length ? (() => { const ini = new Date(semHab()+'T12:00'), fim = new Date(ini); fim.setDate(fim.getDate()+6); const s0 = ui.semHab||0;
+      return `<div class="mes-nav sem-nav"><button class="chip" data-act="semHab" data-d="-1" aria-label="Semana anterior">‹</button><b>${s0 === 0 ? 'esta semana' : s0 === -1 ? 'semana passada' : `${fmtD(dk(ini))} a ${fmtD(dk(fim))}`}</b><button class="chip" data-act="semHab" data-d="1" ${s0 >= 0 ? 'disabled' : ''} aria-label="Próxima semana">›</button></div>`; })() : ''}
     ${hs.length ? `<ul class="steps">${hs.map(h=>habRow(h,true)).join('')}</ul>` : `<div class="empty"><b>nenhum hábito ainda</b>comece com um bem pequeno, tipo beber água.</div>`}
     <form class="form-row addf" data-form="hab"><input class="field" id="hf-t" maxlength="80" placeholder="novo hábito, ex: alongar 5 min"><select class="field" id="hf-a" aria-label="Área do hábito">${areaOpts('saude')}</select><select class="field" id="hf-m" aria-label="Quantas vezes por semana">${[7,6,5,4,3,2,1].map(n=>`<option value="${n}">${n===7?'todo dia':n+'x por semana'}</option>`).join('')}</select><button class="btn" type="submit">+ hábito</button></form>
   </section>
@@ -2177,7 +2217,12 @@ document.addEventListener('click', e => {
     case 'rot': ui.rot = b.dataset.r; ui.livro = null; render(); break;
     case 'abrirLivro': ui.livro = ui.livro === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'mais10': mais10(b.dataset.id); break;
-    case 'irDiario': ui.tab = 'diario'; render(); topo(); break;
+    case 'irDiario': ui.tab = 'diario'; ui.diaEdit = null; render(); topo(); break;
+    case 'escreverDia': abrirDiaDiario(b.dataset.d); break;
+    case 'diaHoje': ui.diaEdit = null; render(); topo(); break;
+    case 'liDiaCal': liDiaCal(b.dataset.d); break;
+    case 'mesLeit': ui.mesLeit = mesMais(ui.mesLeit || dk().slice(0,7), +b.dataset.d); render(); break;
+    case 'semHab': ui.semHab = Math.min(0, (ui.semHab||0) + (+b.dataset.d)); render(); break;
     case 'humor': setHumor(+b.dataset.n); break;
     case 'salvarDiario': salvarDiario(); break;
     case 'mesDiario': ui.mesDiario = mesMais(ui.mesDiario || dk().slice(0,7), +b.dataset.d); ui.diaVer = null; render(); break;
