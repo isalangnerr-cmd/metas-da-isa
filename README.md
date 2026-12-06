@@ -30,7 +30,7 @@ Quem marcou pode desfazer no mesmo aparelho.
 - Pra montar a lista, toque em "Cuidar da lista" no rodapé e entre com o login do Metas da Isa. Cole o link do produto: a função
   [`supabase/liz-link.ts`](supabase/liz-link.ts) (projeto uptoisa, `verify_jwt` desligado, login conferido dentro da função) abre a página,
   pega nome, preço, foto e loja e copia a foto pro balde `liz`. Dá pra conferir e corrigir tudo antes de salvar.
-- Algumas lojas barram robôs ou não mostram o preço na página (a Magalu não abre; a Shopee vem sem preço). Aí é só completar à mão e escolher uma foto.
+- Algumas lojas barram robôs ou não mostram o preço na página (a Magalu não abre; a Shopee nunca mostra o preço pra quem lê o link de fora, então ele é digitado à mão). Aí é só completar à mão e escolher uma foto.
 - TikTok Shop funciona (nome, foto e preço). Se o produto tem variações com preços diferentes, fica o menor.
 - Só quem cuida da lista vê quem comprou cada item, e pode desmarcar, editar ou tirar itens.
 - As figurinhas da Liz (o rosto dela recortado, com coroa, balãozinho e enfeites) aparecem no topo, nos botões "Comprei", depois de marcar um presente e no rodapé. Ficam em `liz/fotos/`.

@@ -318,6 +318,11 @@ export function lerProduto(html: string, final: URL): Achado {
     const d = `${m.get("og:title") || ""} ${m.get("og:description") || ""} ${m.get("twitter:data1") || ""}`.match(/R\$\s*([\d.]+(?:,\d{1,2})?)/);
     if (d) preco = lerPreco(d[1]);
   }
+  if (/shopee\./.test(host)) {
+    // A Shopee corta o nome na prévia ("Boneca tal 34 Cm |...") mas repete inteiro na descrição: "Compre <nome> na Shopee Brasil!"
+    const d = limpo(m.get("og:description") || m.get("description") || "").match(/^Compre\s+(.{8,300}?)\s+na Shopee\b/i);
+    if (d && (!tituloBruto || /(\.\.\.|…)\s*$/.test(limpo(tituloBruto)))) tituloBruto = d[1];
+  }
   if (!tituloBruto) {
     const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     if (t) tituloBruto = t[1];
