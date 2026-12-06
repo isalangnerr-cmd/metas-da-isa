@@ -464,6 +464,8 @@ function explica(e){
 function faltou(j){
   const f = []; if(!j.titulo) f.push('o nome'); if(j.preco == null) f.push('o preço'); if(!j.imagem) f.push('a foto');
   if(!f.length) return 'Confere se está tudo certo e salva.';
+  // A Shopee nunca mostra o preço pra quem lê o link de fora: só no app ou no site, com a página aberta.
+  if(f.length === 1 && j.preco == null && /shopee/i.test(j.loja || '')) return 'A Shopee não deixa ler o preço de fora. Abre o produto na Shopee, olha o preço e digita aqui embaixo.';
   const lista = f.length > 1 ? f.slice(0, -1).join(', ') + ' nem ' + f[f.length - 1] : f[0];
   return `Não achei ${lista} nessa página. Completa aí antes de salvar.`;
 }
