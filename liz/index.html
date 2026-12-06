@@ -17,7 +17,7 @@
 <style>
 /* Lista da Liz: lista de presentes aberta pra quem tem o link.
    Mesmas letras do Metas da Isa (Fredoka + Nunito), em versão clara, rosa e roxa.
-   As fotos e os memes da Liz ficam na pasta fotos/.
+   As figurinhas da Liz (o rosto dela recortado, com enfeites) ficam na pasta fotos/.
    Quem visita vê os itens e marca "Comprei". Quem cuida da lista entra com o login do Metas da Isa e cola os links. */
 :root{
   --bg:#FFF0F8; --card:#FFFFFF; --ink:#3A1259; --muted:#77598C; --line:#EACDEB; --suave:#F5E1FB;
@@ -41,12 +41,12 @@ img{max-width:100%;display:block}
 
 /* ----- topo ----- */
 .topo{display:flex;gap:14px;align-items:center;margin-bottom:10px}
-.selo{flex:none;width:72px;height:72px;border-radius:24px;background:var(--roxo);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);overflow:hidden;transform:rotate(-5deg)}
-.selo img{width:100%;height:100%;object-fit:cover}
-/* carinha = o rosto da Liz, redondinho, nos botões e nas janelas */
-.carinha{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--ink);object-fit:cover;background:var(--roxo);margin:-4px 0 -4px -8px}
-.carinha.g{width:56px;height:56px;margin:0}
-.carinha.gg{width:104px;height:104px;margin:0 auto 10px;box-shadow:0 4px 0 var(--roxo)}
+.selo{flex:none;width:92px;height:92px;margin:-8px -4px -6px -8px;transform:rotate(-6deg);filter:drop-shadow(0 3px 0 var(--roxo))}
+.selo img{display:block;width:100%;height:100%}
+/* fig = figurinha da Liz (já vem com contorno branco), nos botões e nas janelas */
+.fig{flex:none;width:40px;height:40px;margin:-12px -2px -12px -12px;transform:rotate(-8deg)}
+.fig.g{width:84px;height:84px;margin:-6px -4px -6px -8px;filter:drop-shadow(0 3px 0 var(--roxo))}
+.fig.gg{display:block;width:170px;height:170px;margin:-6px auto 6px;transform:rotate(-3deg);filter:drop-shadow(0 4px 0 var(--roxo))}
 .topo h1{font-size:clamp(30px,8vw,44px);letter-spacing:-.01em}
 .topo small{display:block;font-family:var(--body);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .intro{color:var(--muted);font-size:16px;max-width:56ch;margin-top:12px}
@@ -139,8 +139,8 @@ textarea{resize:vertical;min-height:70px}
 .folha h2{font-size:22px}
 .folha .com-carinha{display:flex;align-items:center;gap:12px}
 .festa{text-align:center;justify-items:center}
-.festa .meme{width:min(100%,260px);height:auto;border-radius:18px;border:2px solid var(--ink);box-shadow:0 5px 0 var(--roxo);transform:rotate(-2deg);margin:4px 0 6px}
-.meme-pe{width:min(100%,260px);height:auto;border-radius:18px;border:2px solid var(--ink);box-shadow:0 5px 0 var(--roxo);transform:rotate(2deg);margin-bottom:10px}
+.festa .meme{width:min(78%,250px);height:auto;transform:rotate(-3deg);filter:drop-shadow(0 5px 0 var(--roxo));margin:0 0 2px}
+.meme-pe{width:min(60%,190px);height:auto;transform:rotate(3deg);filter:drop-shadow(0 4px 0 var(--roxo));margin-bottom:6px}
 .folha .pe{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
 .folha .pe .esq{margin-right:auto}
 .resumo{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px}
@@ -159,7 +159,7 @@ textarea{resize:vertical;min-height:70px}
 <main class="pagina">
   <header>
     <div class="topo">
-      <div class="selo"><img src="fotos/rosto-feliz.jpg" alt="A Liz sorrindo" width="72" height="72"></div>
+      <div class="selo"><img src="fotos/fig-coroa.webp" alt="Figurinha da Liz sorrindo, de coroa" width="92" height="92"></div>
       <div><small>Lista de presentes</small><h1>Lista da Liz</h1></div>
     </div>
     <p class="intro">Coisas que a Liz está precisando e presentes que ela vai amar. Comprou algum? Toque em <b>Comprei</b> pra ninguém repetir.</p>
@@ -175,7 +175,7 @@ textarea{resize:vertical;min-height:70px}
   <section class="grade" id="grade" aria-label="Itens da lista"></section>
 
   <footer class="rodape">
-    <img class="meme-pe" id="meme-pe" src="fotos/meme-olhando.jpg" alt="A Liz séria, olhando pra câmera. Legenda: eu olhando quem abriu a lista e saiu sem marcar nada." width="720" height="900" loading="lazy" hidden>
+    <img class="meme-pe" id="meme-pe" src="fotos/fig-de-olho.webp" alt="Figurinha da Liz séria, olhando pra você, dizendo: tô de olho!" width="512" height="512" loading="lazy" hidden>
     <p>Os preços são de quando o item entrou na lista e podem ter mudado na loja.</p>
     <button type="button" data-a="entrar" id="bt-entrar">Cuidar da lista</button>
   </footer>
@@ -261,7 +261,7 @@ function cartao(it){
   const foto = link(it.imagem) ? `<img src="${link(it.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="sem">${PRESENTE}</div>`;
   const loja = url ? `<a class="bt${comprado ? ' leve' : ''}" href="${url}" target="_blank" rel="noopener noreferrer">Ver na loja ${FORA}</a>` : '';
   let acoes = '';
-  if(!comprado) acoes = `${loja}<button class="bt forte" type="button" data-a="comprei" data-id="${it.id}"><img class="carinha" src="fotos/rosto-rindo.jpg" alt="">Comprei</button>`;
+  if(!comprado) acoes = `${loja}<button class="bt forte" type="button" data-a="comprei" data-id="${it.id}"><img class="fig" src="fotos/fig-rindo-p.webp" alt="" width="40" height="40">Comprei</button>`;
   else if(meu) acoes = `${loja}<button class="bt" type="button" data-a="desfazer" data-id="${it.id}">Desfazer, não comprei</button>`;
   else acoes = loja;
   if(adm) acoes += comprado
@@ -299,13 +299,13 @@ function desenhar(){
     `<button type="button" data-a="filtro" data-id="${id}" aria-pressed="${E.filtro === id}">${nome}</button>`).join('');
   if(!todos.length){
     $('#meme-pe').hidden = true;
-    g.innerHTML = `<div class="vazio"><img class="carinha gg" src="fotos/rosto-oi.jpg" alt=""><h2>A lista ainda está vazia</h2><p>${adm ? 'Cole o link do primeiro presente ali em cima.' : 'Volta daqui a pouquinho: os presentes estão chegando.'}</p></div>`;
+    g.innerHTML = `<div class="vazio"><img class="fig gg" src="fotos/fig-oi.webp" alt="Figurinha da Liz dando oi" width="170" height="170"><h2>A lista ainda está vazia</h2><p>${adm ? 'Cole o link do primeiro presente ali em cima.' : 'Volta daqui a pouquinho: os presentes estão chegando.'}</p></div>`;
     return;
   }
   const {livres, comprados} = ordenados();
   $('#meme-pe').hidden = !livresTotal; // o meme do rodapé só faz sentido enquanto tem item esperando
   let h = livres.map(cartao).join('');
-  if(!livres.length && E.filtro === 'tudo') h = `<div class="vazio"><img class="carinha gg" src="fotos/rosto-rindo.jpg" alt=""><h2>Tudo comprado</h2><p>A Liz ganhou a lista inteira. Obrigada!</p></div>`;
+  if(!livres.length && E.filtro === 'tudo') h = `<div class="vazio"><img class="fig gg" src="fotos/fig-eba.webp" alt="Figurinha da Liz rindo, com confete: eba!" width="170" height="170"><h2>Tudo comprado</h2><p>A Liz ganhou a lista inteira. Obrigada!</p></div>`;
   else if(!livres.length) h = `<div class="vazio"><p>Nada esperando por aqui.</p></div>`;
   if(comprados.length) h += `<h2 class="divisa">Já compraram</h2>` + comprados.map(cartao).join('');
   g.innerHTML = h;
@@ -341,16 +341,16 @@ function resumo(it){
 function folhaComprei(id){
   const it = E.itens.find(x => x.id === id); if(!it) return;
   E.folha = {tipo:'comprei', id};
-  abrirFolha(`<div class="com-carinha"><img class="carinha g" src="fotos/rosto-de-lado.jpg" alt=""><h2 id="folha-titulo">Você comprou este?</h2></div>${resumo(it)}
+  abrirFolha(`<div class="com-carinha"><img class="fig g" src="fotos/fig-duvida.webp" alt="" width="84" height="84"><h2 id="folha-titulo">Você comprou este?</h2></div>${resumo(it)}
     <p>Marcando, ele sai da fila pra ninguém comprar igual.</p>
     <form data-f="comprei" style="display:grid;gap:12px">
       <label class="campo"><span>Seu nome (se quiser)</span><input type="text" id="c-nome" maxlength="60" autocomplete="given-name" value="${esc(guardado('liz_nome', ''))}" placeholder="Só quem cuida da lista vê"></label>
-      <div class="pe"><button class="bt leve" type="button" data-a="fechar">Ainda não</button><button class="bt forte" type="submit" autofocus><img class="carinha" src="fotos/rosto-rindo.jpg" alt="">Sim, comprei</button></div>
+      <div class="pe"><button class="bt leve" type="button" data-a="fechar">Ainda não</button><button class="bt forte" type="submit" autofocus><img class="fig" src="fotos/fig-rindo-p.webp" alt="" width="40" height="40">Sim, comprei</button></div>
     </form>`);
 }
 function folhaFesta(){
   E.folha = {tipo:'festa'};
-  abrirFolha(`<div class="festa" style="display:grid;gap:8px"><img class="meme" src="fotos/meme-comprei.jpg" width="720" height="900" alt="A Liz rindo, abraçada com um macaquinho de pelúcia. Legenda: quando alguém clica em Comprei.">
+  abrirFolha(`<div class="festa" style="display:grid;gap:8px"><img class="meme" src="fotos/fig-obrigada.webp" width="512" height="512" alt="Figurinha da Liz rindo, de chapéu de festa, com a faixa: obrigada!">
     <h2 id="folha-titulo">A Liz agradece!</h2><p>Presente marcado. Agora ninguém compra igual.</p>
     <div class="pe" style="justify-content:center"><button class="bt forte" type="button" data-a="fechar" autofocus>Fechar</button></div></div>`);
 }
