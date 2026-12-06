@@ -33,6 +33,6 @@ Quem marcou pode desfazer no mesmo aparelho.
 - Algumas lojas barram robôs ou não mostram o preço na página (a Magalu não abre; a Shopee vem sem preço). Aí é só completar à mão e escolher uma foto.
 - TikTok Shop funciona (nome, foto e preço). Se o produto tem variações com preços diferentes, fica o menor.
 - Só quem cuida da lista vê quem comprou cada item, e pode desmarcar, editar ou tirar itens.
-- O rosto da Liz aparece no topo e nos botões "Comprei", e os memes dela aparecem depois de marcar um presente e no rodapé. As fotos ficam em `liz/fotos/`.
+- As figurinhas da Liz (o rosto dela recortado, com coroa, balãozinho e enfeites) aparecem no topo, nos botões "Comprei", depois de marcar um presente e no rodapé. Ficam em `liz/fotos/`.
 - As tabelas (`liz_itens`, `liz_compras`), as regras de acesso e as funções "comprei" e "desfazer" estão em [`supabase/liz.sql`](supabase/liz.sql).
   Quem pode editar: os usuários de `config.liz_usuarios` (ids separados por vírgula).
