@@ -31,6 +31,7 @@ Quem marcou pode desfazer no mesmo aparelho.
   [`supabase/liz-link.ts`](supabase/liz-link.ts) (projeto uptoisa, `verify_jwt` desligado, login conferido dentro da função) abre a página,
   pega nome, preço, foto e loja e copia a foto pro balde `liz`. Dá pra conferir e corrigir tudo antes de salvar.
 - Algumas lojas barram robôs ou não mostram o preço na página (a Magalu não abre; a Shopee vem sem preço). Aí é só completar à mão e escolher uma foto.
+- TikTok Shop funciona (nome, foto e preço). Se o produto tem variações com preços diferentes, fica o menor.
 - Só quem cuida da lista vê quem comprou cada item, e pode desmarcar, editar ou tirar itens.
 - O rosto da Liz aparece no topo e nos botões "Comprei", e os memes dela aparecem depois de marcar um presente e no rodapé. As fotos ficam em `liz/fotos/`.
 - As tabelas (`liz_itens`, `liz_compras`), as regras de acesso e as funções "comprei" e "desfazer" estão em [`supabase/liz.sql`](supabase/liz.sql).

@@ -235,7 +235,7 @@ function produtoJsonLd(html: string): Partial<Achado> {
 
 const LOJAS: [RegExp, string][] = [
   [/(^|\.)(amazon\.[a-z.]+|amzn\.[a-z]+|a\.co)$/, "Amazon"], [/mercadoli[vb]re|(^|\.)meli\./, "Mercado Livre"], [/shopee/, "Shopee"], [/shein/, "Shein"],
-  [/magazineluiza|magalu|magazinevoce/, "Magalu"], [/americanas/, "Americanas"], [/aliexpress/, "AliExpress"], [/(^|\.)temu\./, "Temu"],
+  [/tiktok/, "TikTok Shop"], [/magazineluiza|magalu|magazinevoce/, "Magalu"], [/americanas/, "Americanas"], [/aliexpress/, "AliExpress"], [/(^|\.)temu\./, "Temu"],
   [/riachuelo/, "Riachuelo"], [/lojasrenner|(^|\.)renner\./, "Renner"], [/(^|\.)cea\.com/, "C&A"], [/rihappy/, "Ri Happy"], [/pbkids/, "PBKids"],
   [/tricae/, "Tricae"], [/dafiti/, "Dafiti"], [/netshoes/, "Netshoes"], [/centauro/, "Centauro"], [/casasbahia/, "Casas Bahia"], [/pontofrio|(^|\.)ponto\.com/, "Ponto"],
   [/kabum/, "KaBuM!"], [/submarino/, "Submarino"], [/elo7/, "Elo7"], [/(^|\.)etsy\./, "Etsy"], [/(^|\.)zara\./, "Zara"], [/alobebe/, "Alô Bebê"],
@@ -290,6 +290,15 @@ export function lerProduto(html: string, final: URL): Achado {
       const trecho = ini >= 0 ? html.slice(ini, ini + 8000) : "";
       const p = trecho.match(/class=["'][^"']*a-offscreen[^"']*["'][^>]*>\s*R\$\s*(?:&nbsp;)?\s*([\d.,]+)/i) || html.match(/"priceAmount"\s*:\s*([\d.]+)/);
       if (p) preco = /priceAmount/.test(p[0]) ? lerPreco(Number(p[1])) : lerPreco(p[1]);
+    }
+  }
+  if (preco == null && /tiktok\./.test(host)) {
+    // TikTok Shop: o preço vem nos dados da página, não nas etiquetas. Com variações (tamanho, cor) vem uma faixa
+    // ("R$ 45,49 - 80,98"): fica o menor.
+    for (const chave of ["min_sku_price", "real_price", "sale_price_format"]) {
+      const p = html.match(new RegExp(`\\\\?"${chave}\\\\?"\\s*:\\s*\\\\?"([^"\\\\]{1,40})`));
+      const v = p ? lerPreco(p[1].split(/\s+[-–]\s+/)[0]) : null;
+      if (v != null) { preco = v; break; }
     }
   }
   if (preco == null) {
