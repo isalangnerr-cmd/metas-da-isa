@@ -20,6 +20,23 @@ são programados no mesmo lugar. A aba Métricas mostra os números do Instagram
   [`supabase/direct-ia.ts`](supabase/direct-ia.ts) (Claude, na voz da Isa). Ela é publicada no projeto do Supabase que tem a chave do Claude (hoje, o do Roda do Tempo, como a `metas-ia`)
   e pergunta à `direct-zernio` quem pode usar. Sem a chave, a aba funciona igual, só sem a sugestão.
 - O login é o mesmo do Metas da Isa.
+- A aba Equipe (a primeira) é onde a equipe de agentes entrega o trabalho: propostas de Instagram e TikTok pra aprovar ou recusar com recado,
+  roteiros pra gravar, o resumo da semana e a fila do Threads (que a equipe agenda sozinha, até 3 por dia). As imagens dos carrosséis continuam
+  sendo feitas no ChatGPT: a proposta aprovada traz o pedido pronto pra copiar e as fotos dos produtos, e "Montar o post" abre o post com a legenda
+  e, depois de programar, a automação do direct com a palavra e a mensagem da equipe. O campo "Conta pra equipe"
+  manda histórias da semana (viram roteiro de TikTok) e pedidos. Tudo passa pela função [`supabase/equipe.ts`](supabase/equipe.ts)
+  (projeto uptoisa, tabela `equipe_itens` de [`supabase/equipe.sql`](supabase/equipe.sql)), que confere as regras do perfil antes de agendar.
+
+## Equipe da Isa (Claude Console)
+
+Agentes que rodam sozinhos na nuvem do Claude Console (pasta [`equipe/`](equipe/)): coordenadora, analista, redatora e roteirista.
+As instruções de cada um estão em [`equipe/agentes/`](equipe/agentes/) e as regras comuns em [`equipe/regras.md`](equipe/regras.md).
+
+- Rodada diária (20h40, Brasília): a redatora agenda os posts do Threads do dia seguinte. Teto de US$ 1,50 por rodada.
+- Rodada semanal (domingo 19h10): análise dos números, estratégia na memória, roteiros de TikTok, propostas de carrossel e resumo. Teto de US$ 6.
+- Os agentes falam com o painel pela função `equipe`, com uma senha que fica no cofre do Console (variável `EQUIPE_TOKEN`, só enviada pro Supabase do painel).
+  No Supabase fica só o SHA-256 dela (`config.equipe_token_hash`).
+- Montar ou atualizar tudo: `ANTHROPIC_API_KEY=... python3 equipe/montar.py` (precisa do pacote `anthropic`). Os ids ficam em `equipe/ids.json`.
 
 ## Lista da Liz
 

@@ -1,0 +1,1 @@
+Rodada semanal da equipe. Siga as suas instruções: análise da semana com a Analista, estratégia atualizada na memória, roteiros de TikTok com a Roteirista, 2 propostas de carrossel com a Redatora, resumo da semana pra Isa, histórias e pedidos usados marcados como lidos. Termine com a lista do que foi feito.
