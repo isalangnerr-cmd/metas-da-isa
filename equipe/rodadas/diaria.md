@@ -1,0 +1,1 @@
+Rodada diária do Threads. Siga as suas instruções de "Rodada diária do Threads": confira a fila de amanhã e agende o que faltar (até 3 por dia). Antes, pegue o contexto e leia a estratégia e os aprendizados na memória. Se a Isa deixou recado ou pedido novo, leve em conta. Termine com a lista do que foi agendado.
