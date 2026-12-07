@@ -173,6 +173,19 @@ body[data-modo="fora"] .abas, body[data-modo="fora"] .topo .conta{display:none}
 .tabela th,.tabela td{padding:5px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}
 .tabela th{color:var(--muted);border-top:0}
 .tabela th:last-child,.tabela td:last-child{text-align:right}
+/* equipe */
+.eq{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.eq-sec{display:flex;align-items:baseline;gap:8px;margin-top:8px}
+.eq-sec small{color:var(--muted);font-size:13px}
+.eq-bloco small{display:block;color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.eq-bloco p,.eq-fila p{white-space:pre-wrap;overflow-wrap:anywhere}
+.eq-passos{margin:0;padding-left:22px;display:grid;gap:10px}
+.eq-passos small{display:block;color:var(--muted);font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}
+.eq-passos p{overflow-wrap:anywhere}
+.eq-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.eq-fila:first-of-type{border-top:0;padding-top:4px}
+.eq-fila small{color:var(--muted);font-size:12px;font-weight:700}
+.eq-fila .bt{min-height:32px;padding:5px 11px}
 .linha{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .linha:first-child{border-top:0}
 .linha .cresce{flex:1;min-width:0}
@@ -268,7 +281,7 @@ const num = v => (Number(v) || 0).toLocaleString('pt-BR');
 const curto = (s, n = 90) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 // E = tudo que a tela sabe no momento
-const E = { aba:'automacoes', ig:null, tt:null, th:null, rede:'instagram', dias:30, dash:{}, grafs:{}, contas:[], autos:null, postsIg:null, cursorIg:null, posts:null, subaba:'scheduled',
+const E = { aba:'equipe', equipe:null, eqTipo:'historia', ig:null, tt:null, th:null, rede:'instagram', dias:30, dash:{}, grafs:{}, contas:[], autos:null, postsIg:null, cursorIg:null, posts:null, subaba:'scheduled',
             limiteIg:null, form:null, privTt:null, coment:null, filtroCom:'pendentes', comAberto:null, semIa:false };
 
 async function fn(corpo){
@@ -308,6 +321,11 @@ function explica(e){
     case 'ia_sem_acesso': return 'Esta conta não tem acesso ao painel.';
     case 'ia_painel_fora': return 'Não consegui conferir seu acesso agora. Tenta de novo em um minuto.';
     case 'ia_login': return 'Seu login expirou. Entre de novo.';
+    case 'eq_login': return 'Seu login expirou. Entre de novo.';
+    case 'eq_estado': return 'Isso já tinha sido decidido. Toque em Atualizar.';
+    case 'eq_nao_achei': return 'Não achei esse item. Toque em Atualizar.';
+    case 'eq_vazio': return 'Escreva alguma coisa antes de mandar.';
+    case 'eq_zernio': return 'A Zernio não deixou tirar esse post agora. Tenta de novo em um minuto.';
     case 'upload': return 'O envio do arquivo falhou. Tenta de novo ou cole um link do arquivo.';
     case 'arquivo': return 'Esse tipo de arquivo não é aceito. Use vídeo MP4 ou MOV, ou imagem JPG ou PNG.';
     case 'zernio':
@@ -317,7 +335,8 @@ function explica(e){
       if(e.status === 409) return 'Já existe uma automação no ar pra esse post' + (e.msg ? ' (' + e.msg + ')' : '') + '.';
       if(e.status === 429) return 'Muitos pedidos seguidos. Espera um minutinho.';
       return e.msg ? 'A Zernio respondeu: ' + e.msg : 'A Zernio recusou o pedido (' + e.status + ').';
-    default: return /^ia_/.test(e.tipo || '') ? 'A sugestão não saiu agora. Tenta de novo, ou responda escrevendo.' : 'Algo deu errado no servidor. Tenta de novo.';
+    default: if(/^eq_/.test(e.tipo || '')) return 'A equipe não respondeu agora. Tenta de novo em um minuto.';
+      return /^ia_/.test(e.tipo || '') ? 'A sugestão não saiu agora. Tenta de novo, ou responda escrevendo.' : 'Algo deu errado no servidor. Tenta de novo.';
   }
 }
 let tAviso;
@@ -329,13 +348,14 @@ const falhou = e => { console.error(e); aviso(explica(e), true); };
 
 // ====================== menus ======================
 const ICONE = {
+  equipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg>',
   automacoes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 12h.01M12 12h.01M15 12h.01"/></svg>',
   posts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   comentarios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
   resultados:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',
   ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>'
 };
-const ABAS = [['automacoes','Automações'],['posts','Posts'],['comentarios','Comentários'],['resultados','Métricas'],['ajustes','Ajustes']];
+const ABAS = [['equipe','Equipe'],['automacoes','Automações'],['posts','Posts'],['comentarios','Comentários'],['resultados','Métricas'],['ajustes','Ajustes']];
 function pintarMenus(){
   const bts = ABAS.map(([id, nome]) => `<button data-a="aba" data-id="${id}" ${E.aba === id ? 'aria-current="page"' : ''}>${ICONE[id]}<span>${nome}</span></button>`).join('');
   $('#menu-lado').innerHTML = bts; $('#menu-baixo').innerHTML = bts;
@@ -409,7 +429,7 @@ const idPerfil = c => c && (typeof c.profileId === 'object' && c.profileId ? c.p
 
 function irPara(aba){
   E.aba = aba; document.body.dataset.modo = 'dentro'; pintarMenus();
-  ({automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados, ajustes:verAjustes})[aba]();
+  ({equipe:verEquipe, automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados, ajustes:verAjustes})[aba]();
   document.querySelector('.rola').scrollTop = 0;
 }
 const carregando = (titulo, sub) => { $('#tela').innerHTML = `<div class="cab"><div><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div><div class="gira"></div>`; };
@@ -1185,6 +1205,100 @@ function verAjustes(){
     <div class="cartao" style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt" data-a="trocar-chave">Trocar a chave da Zernio</button><a class="bt" href="../">Abrir o Metas da Isa</a><button class="bt leve perigo" data-a="sair">Sair</button></div>`;
 }
 
+// ====================== equipe ======================
+// O que a equipe de agentes (Claude Console) preparou, e o canal da Isa com ela.
+// Threads: a equipe agenda sozinha, até 3 por dia, e a Isa pode tirar da fila. Instagram e TikTok: só com o OK dela.
+const FN_EQ = SB_URL + '/functions/v1/equipe';
+async function eq(corpo){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session) throw {tipo:'login'};
+  let r;
+  try{ r = await fetch(FN_EQ, {method:'POST', headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:'Bearer ' + session.access_token}, body:JSON.stringify(corpo)}); }
+  catch(_){ throw {tipo:'rede'}; }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw {tipo:'eq_' + (j.erro || 'interno'), status:r.status, msg:j.detalhe || ''};
+  return j;
+}
+const ROT_EQ = {tiktok:'TikTok', instagram:'Instagram', threads:'Threads', resumo:'Resumo', aviso:'Aviso', historia:'História', pedido:'Pedido'};
+const DICA_EQ = {historia:'O que aconteceu essa semana? Uma cena de mãe, da rotina, algo que te fez rir ou te cansou. Vira roteiro de TikTok.',
+                 pedido:'Um pedido pra equipe. Ex.: quero mais posts de Natal; menos posts de pergunta.'};
+const quandoEq = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo', weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}).replace(',', ''); };
+const textoEq = v => v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.map(textoEq).filter(Boolean).join('\n') : typeof v === 'object' ? Object.values(v).map(textoEq).filter(Boolean).join(' · ') : String(v);
+const blocoEq = (rot, v) => { const t = textoEq(v).trim(); return t ? `<div class="eq-bloco">${rot ? `<small>${esc(rot)}</small>` : ''}<p>${esc(t)}</p></div>` : ''; };
+function corpoEq(i){
+  const c = i.conteudo || {};
+  if(i.tipo === 'tiktok'){
+    const passos = Array.isArray(c.roteiro) ? c.roteiro.map(p => typeof p === 'string' ? `<li><p>${esc(p)}</p></li>`
+      : `<li>${p.take ? `<small>${esc(p.take)}</small>` : ''}${p.fala ? `<p>“${esc(p.fala)}”</p>` : ''}${p.texto_tela ? `<span class="chip creme">na tela: ${esc(p.texto_tela)}</span>` : ''}</li>`).join('') : '';
+    return blocoEq('Gancho', c.gancho) + (passos ? `<div class="eq-bloco"><small>Roteiro</small><ol class="eq-passos">${passos}</ol></div>` : blocoEq('Roteiro', c.roteiro))
+      + blocoEq('Legenda', c.legenda) + blocoEq('Duração', c.duracao) + blocoEq('Dicas pra gravar', c.dicas_gravacao) + blocoEq('Por que esse', c.por_que);
+  }
+  if(i.tipo === 'instagram'){
+    const prods = Array.isArray(c.produtos) ? c.produtos.map(p => typeof p === 'string' ? p : p && p.nome).filter(Boolean) : [];
+    return blocoEq('Capa', c.capa) + blocoEq('Legenda', c.legenda) + (c.palavra ? `<div class="chips"><span class="chip palavra">comenta ${esc(c.palavra)}</span></div>` : '')
+      + (prods.length ? blocoEq(`Produtos (${prods.length})`, prods.join(', ')) : '') + blocoEq('Quando', c.quando_sugerido) + blocoEq('Por que esse', c.por_que);
+  }
+  return blocoEq('', c.texto) + blocoEq('O que funcionou', c.destaques) + blocoEq('O que não funcionou', c.fracos) + blocoEq('Próximos passos', c.proximos_passos);
+}
+function cartaoEq(i, botoes, recado){
+  return `<article class="cartao eq" data-card="${esc(i.id)}">
+    <div class="com-topo"><span class="chip ${i.tipo === 'aviso' ? 'erro' : 'creme'}">${esc(ROT_EQ[i.tipo] || i.tipo)}</span><b>${esc(i.titulo || '')}</b><small>${esc(dataCurta(i.criado_em))}</small></div>
+    ${corpoEq(i)}
+    ${i.nota ? `<div class="nota"><b style="color:var(--ink)">Seu recado:</b> ${esc(i.nota)}</div>` : ''}
+    ${recado ? `<label class="campo"><span>Recado pra equipe (opcional)</span><textarea class="eq-nota" style="min-height:60px" placeholder="Ex.: amei, mas troca o final"></textarea></label>` : ''}
+    <div class="acoes">${botoes.map(([d, rot, forte]) => `<button class="bt ${forte ? 'forte' : 'leve'}" data-a="eq-decidir" data-d="${d}" data-id="${esc(i.id)}">${rot}</button>`).join('')}</div>
+  </article>`;
+}
+const secaoEq = (titulo, n, extra) => `<div class="eq-sec"><h2>${titulo}</h2>${n !== null ? `<small>${num(n)}</small>` : ''}${extra || ''}</div>`;
+async function verEquipe(recarregar){
+  const sub = 'O que a sua equipe preparou. O Threads sai sozinho, até 3 por dia; Instagram e TikTok só com o seu OK.';
+  if(!E.equipe || recarregar){
+    carregando('Equipe', sub);
+    try{ E.equipe = (await eq({acao:'listar'})).itens || []; }
+    catch(e){ if(E.aba === 'equipe') $('#tela').innerHTML = `<div class="cab"><div><h1>Equipe</h1><p>${sub}</p></div></div><div class="nota erro">${esc(explica(e))}</div><button class="bt" data-a="atualizar" style="justify-self:start">Tentar de novo</button>`; return; }
+  }
+  if(E.aba !== 'equipe') return;
+  const L = E.equipe, porQuando = (a, b) => new Date(a.quando) - new Date(b.quando);
+  const decidir = L.filter(i => i.status === 'proposta' || (i.tipo === 'aviso' && i.status === 'nova'));
+  const gravar = L.filter(i => i.tipo === 'tiktok' && i.status === 'aprovada');
+  const resumo = L.find(i => i.tipo === 'resumo' && i.status !== 'arquivada');
+  const fila = L.filter(i => i.tipo === 'threads' && i.status === 'agendada').sort(porQuando);
+  const sairam = L.filter(i => i.tipo === 'threads' && (i.status === 'publicada' || i.status === 'falhou')).sort(porQuando).reverse().slice(0, 10);
+  const contei = L.filter(i => i.autor === 'isa' && i.status !== 'arquivada').slice(0, 8);
+  const linhaThreads = (i, tirar) => `<div class="eq-fila" data-card="${esc(i.id)}"><div style="min-width:0"><small>${esc(quandoEq(i.quando))}${i.status === 'falhou' ? ' · <span style="color:var(--erro)">não saiu</span>' : ''}</small><p>${esc(i.conteudo.texto || '')}</p>
+      ${i.conteudo.primeiro_comentario ? `<small>resposta: ${esc(curto(i.conteudo.primeiro_comentario, 80))}</small>` : ''}</div>
+      ${tirar ? `<button class="bt leve" data-a="eq-decidir" data-d="tirar" data-id="${esc(i.id)}">Tirar</button>` : link(i.conteudo.url) ? `<a class="bt leve" href="${link(i.conteudo.url)}" target="_blank" rel="noopener">Ver ↗</a>` : ''}</div>`;
+  const nada = !decidir.length && !gravar.length && !resumo && !fila.length && !sairam.length;
+  $('#tela').innerHTML = `<div class="cab"><div><h1>Equipe</h1><p>${sub}</p></div><button class="bt leve" data-a="atualizar">Atualizar</button></div>
+    ${nada ? `<div class="vazio"><b>A equipe ainda não começou</b>Quando a primeira rodada rodar, as propostas, os roteiros e a fila do Threads aparecem aqui.</div>` : ''}
+    ${decidir.length ? secaoEq('Pra você decidir', decidir.length) + decidir.map(i => i.tipo === 'aviso' ? cartaoEq(i, [['lida', 'Ok, vi', true]]) : cartaoEq(i, [['aprovar', 'Aprovar', true], ['recusar', 'Não quero']], true)).join('') : ''}
+    ${gravar.length ? secaoEq('Roteiros pra gravar', gravar.length) + gravar.map(i => cartaoEq(i, [['gravei', 'Gravei ✓', true], ['arquivar', 'Desisti']])).join('') : ''}
+    ${resumo ? secaoEq('Resumo da equipe', null) + cartaoEq(resumo, resumo.status === 'nova' ? [['lida', 'Li', true]] : []) : ''}
+    ${secaoEq('Conta pra equipe', null)}
+    <form class="cartao eq" data-f="eq-contar">
+      <div class="seg" role="radiogroup" aria-label="O que você vai mandar">
+        <label><input type="radio" name="eq-tipo" value="historia" ${E.eqTipo === 'pedido' ? '' : 'checked'}><span>História da semana</span></label>
+        <label><input type="radio" name="eq-tipo" value="pedido" ${E.eqTipo === 'pedido' ? 'checked' : ''}><span>Pedido</span></label></div>
+      <label class="campo"><textarea id="eq-texto" aria-label="Texto pra equipe" style="min-height:90px" maxlength="4000" placeholder="${esc(DICA_EQ[E.eqTipo] || DICA_EQ.historia)}"></textarea></label>
+      <div class="acoes"><button class="bt forte" type="submit">Mandar pra equipe</button></div>
+      ${contei.length ? `<small style="color:var(--muted)">Você já mandou: ${contei.map(i => `${esc(ROT_EQ[i.tipo])} “${esc(curto(i.conteudo.texto, 50))}”${i.status === 'lida' ? ' ✓ lida' : ''}`).join(' · ')}</small>` : ''}
+    </form>
+    ${secaoEq('Threads na fila', fila.length)}
+    <div class="cartao">${fila.length ? fila.map(i => linhaThreads(i, true)).join('') : '<p style="color:var(--muted)">Nada na fila agora. A equipe agenda os próximos na rodada diária.</p>'}</div>
+    ${sairam.length ? secaoEq('Já saíram', sairam.length) + `<div class="cartao">${sairam.map(i => linhaThreads(i, false)).join('')}</div>` : ''}`;
+}
+async function decidirEq(bt){
+  const id = bt.dataset.id, d = bt.dataset.d, card = bt.closest('[data-card]'), t = card && card.querySelector('.eq-nota');
+  if(d === 'tirar' && !confirm('Tirar esse post da fila? Ele não vai ser publicado.')) return;
+  const bts = card ? [...card.querySelectorAll('button')] : [bt]; bts.forEach(b => b.disabled = true);
+  try{
+    const r = await eq({acao:'decidir', id, decisao:d, ...(t && t.value.trim() ? {nota:t.value.trim()} : {})});
+    const k = E.equipe.findIndex(x => x.id === id); if(k >= 0) E.equipe[k] = r.item;
+    aviso({aprovar:'Aprovado', recusar:'Recusado. A equipe vai ler seu recado', gravei:'Boa! Marcado como gravado', tirar:'Tirado da fila', lida:'Ok', arquivar:'Arquivado'}[d] || 'Feito');
+    verEquipe();
+  }catch(e){ bts.forEach(b => b.disabled = false); falhou(e); }
+}
+
 // ====================== folha ======================
 function abrirFolha(titulo, corpo, pe){
   $('#folha-titulo').textContent = titulo; $('#folha-corpo').innerHTML = corpo; $('#folha-pe').innerHTML = pe || '';
@@ -1196,8 +1310,9 @@ function fecharFolha(){ $('#folha').hidden = true; $('#folha-corpo').innerHTML =
 const ACAO = {
   aba: el => irPara(el.dataset.id),
   fechar: fecharFolha,
-  recarregar: () => { E.autos = E.posts = E.postsIg = E.coment = null; E.dash = {}; iniciar(); },
-  atualizar: () => ({automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados})[E.aba](true),
+  recarregar: () => { E.autos = E.posts = E.postsIg = E.coment = E.equipe = null; E.dash = {}; iniciar(); },
+  atualizar: () => ({equipe:verEquipe, automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados})[E.aba](true),
+  'eq-decidir': el => decidirEq(el),
   sair: async () => { await sb.auth.signOut(); },
   'trocar-chave': () => telaConectar('', true),
   'nova-auto': () => abrirFormAuto(null),
@@ -1257,6 +1372,7 @@ document.addEventListener('change', async ev => {
   else if(t.name === 'p-quando') pintarQuando();
   else if(t.id === 'p-ig' || t.id === 'p-tt' || t.id === 'p-th') pintarRedes();
   else if(t.id === 'p-arquivo' && t.files && t.files.length) subirArquivos(t.files);
+  else if(t.name === 'eq-tipo'){ E.eqTipo = t.value; const x = $('#eq-texto'); if(x) x.placeholder = DICA_EQ[t.value]; }
   else if(t.name === 'c-filtro'){ E.filtroCom = t.value; E.comAberto = null; verComentarios(); }
   else if(t.name === 'r-rede'){ E.rede = t.value; verResultados(); }
   else if(t.name === 'r-dias'){ E.dias = Number(t.value); verResultados(); }
@@ -1272,6 +1388,11 @@ document.addEventListener('submit', async ev => {
   if(f === 'login'){
     const {error} = await sb.auth.signInWithPassword({email:$('#l-email').value.trim(), password:$('#l-senha').value});
     if(error){ telaLogin(/invalid/i.test(error.message) ? 'E-mail ou senha não conferem.' : 'Não deu pra entrar agora. Tenta de novo.'); }
+  }else if(f === 'eq-contar'){
+    const t = $('#eq-texto'), texto = t.value.trim();
+    if(!texto){ bt.disabled = false; aviso('Escreva alguma coisa antes de mandar.', true); return; }
+    try{ const r = await eq({acao:'contar', tipo:E.eqTipo, texto}); (E.equipe = E.equipe || []).unshift(r.item); aviso('Mandei pra equipe 💌'); verEquipe(); }
+    catch(e){ bt.disabled = false; falhou(e); }
   }else if(f === 'chave'){
     try{ await fn({acao:'chave', chave:$('#c-chave').value.trim()}); aviso('Chave guardada'); iniciar(); }
     catch(e){ telaConectar(explica(e), E.trocando); }
@@ -1284,7 +1405,7 @@ document.addEventListener('error', ev => {
 document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !$('#folha').hidden) fecharFolha(); });
 $('#folha').addEventListener('click', ev => { if(ev.target.id === 'folha' && !(E.form && E.form.tipo)) fecharFolha(); });
 
-if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = E.coment = null; E.dash = {}; telaLogin(); } });
+if(sb) sb.auth.onAuthStateChange(ev => { if(ev === 'SIGNED_IN' && document.body.dataset.modo === 'fora') iniciar(); if(ev === 'SIGNED_OUT'){ fecharFolha(); E.autos = E.posts = E.coment = E.equipe = null; E.dash = {}; telaLogin(); } });
 iniciar();
 </script>
 </body></html>
