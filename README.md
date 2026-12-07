@@ -21,7 +21,9 @@ são programados no mesmo lugar. A aba Métricas mostra os números do Instagram
   e pergunta à `direct-zernio` quem pode usar. Sem a chave, a aba funciona igual, só sem a sugestão.
 - O login é o mesmo do Metas da Isa.
 - A aba Equipe (a primeira) é onde a equipe de agentes entrega o trabalho: propostas de Instagram e TikTok pra aprovar ou recusar com recado,
-  roteiros pra gravar, o resumo da semana e a fila do Threads (que a equipe agenda sozinha, até 3 por dia). O campo "Conta pra equipe"
+  roteiros pra gravar, o resumo da semana e a fila do Threads (que a equipe agenda sozinha, até 3 por dia). As imagens dos carrosséis continuam
+  sendo feitas no ChatGPT: a proposta aprovada traz o pedido pronto pra copiar e as fotos dos produtos, e "Montar o post" abre o post com a legenda
+  e, depois de programar, a automação do direct com a palavra e a mensagem da equipe. O campo "Conta pra equipe"
   manda histórias da semana (viram roteiro de TikTok) e pedidos. Tudo passa pela função [`supabase/equipe.ts`](supabase/equipe.ts)
   (projeto uptoisa, tabela `equipe_itens` de [`supabase/equipe.sql`](supabase/equipe.sql)), que confere as regras do perfil antes de agendar.
 

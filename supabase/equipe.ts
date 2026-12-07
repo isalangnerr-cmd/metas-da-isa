@@ -175,15 +175,24 @@ const PROIBIDO: [RegExp, string][] = [
 async function conferirTexto(...textos: string[]) {
   const tudo = textos.join("\n");
   for (const [re, motivo] of PROIBIDO) if (re.test(tudo)) throw new Recusa("regra", motivo);
-  const links = tudo.match(/https?:\/\/[^\s)>\]]+/gi) || [];
+  const links = tudo.match(/https?:\/\/[^\s)>\]"'<\\]+/gi) || [];
   if (links.length) {
-    const daVitrine = new Set((await vitrine()).map((p) => p.link.replace(/\/+$/, "")));
+    // links e fotos da vitrine (as fotos vão nas propostas de carrossel, de referência pro ChatGPT)
+    const daVitrine = new Set((await vitrine()).flatMap((p) => [p.link, p.foto || ""]).filter(Boolean).map((l) => l.replace(/\/+$/, "")));
     for (const l of links) {
       const limpo = l.replace(/[.,!?;:]+$/, "").replace(/\/+$/, "");
       if (/^https?:\/\/uptoisa\.netlify\.app(\/|$)/i.test(limpo)) continue;
       if (!daVitrine.has(limpo)) throw new Recusa("regra", `link fora da vitrine: ${limpo.slice(0, 80)}`);
     }
   }
+}
+
+// todos os textos de um objeto (pra conferir as regras campo por campo, sem as aspas do JSON grudarem nos links)
+function textosDe(v: unknown): string[] {
+  if (typeof v === "string") return [v];
+  if (Array.isArray(v)) return v.flatMap(textosDe);
+  if (v && typeof v === "object") return Object.values(v).flatMap(textosDe);
+  return [];
 }
 
 // "2026-12-08T09:00" (hora de Brasília) ou ISO com fuso -> Date
@@ -246,7 +255,7 @@ async function acaoEquipe(p: A, chave: string) {
       const hoje = new Date(Date.now() - 864e5).toISOString();
       const n = await rest("GET", `equipe_itens?select=id&autor=eq.equipe&criado_em=gte.${hoje}&limit=${PROPOSTAS_DIA + 1}`);
       if (n.length >= PROPOSTAS_DIA) throw new Recusa("limite_do_dia", "", 429);
-      if (tipo === "instagram" || tipo === "tiktok") await conferirTexto(JSON.stringify(conteudo));
+      if (tipo === "instagram" || tipo === "tiktok") await conferirTexto(...textosDe(conteudo));
       const item = await inserir({
         tipo, status: tipo === "resumo" || tipo === "aviso" ? "nova" : "proposta", autor: "equipe",
         titulo: String(p.titulo || "").slice(0, 140) || null, conteudo,

@@ -42,7 +42,10 @@ Ações:
 - `agendar_threads` + `texto` + `quando` (`AAAA-MM-DDTHH:MM`, Brasília) + `primeiro_comentario` (opcional, pro link) + `formato` + `motivo`. O servidor barra: mais de 3 por dia, menos de 2h entre posts, palavra proibida, link fora da vitrine.
 - `propor` + `tipo` (`resumo` | `instagram` | `tiktok` | `aviso`) + `titulo` + `conteudo` (objeto). Formatos de `conteudo`:
   - tiktok: `{gancho, roteiro:[{take, fala, texto_tela}], legenda, duracao, dicas_gravacao, por_que, historia_id}`
-  - instagram: `{tema, capa:[linha1, linha2], legenda, palavra, produtos:[{nome, link}], dm, quando_sugerido, por_que}`
+  - instagram: `{estilo, tema, capa:[linha1, linha2], slides:[{texto, cena}], pedido_chatgpt, legenda, palavra, produtos:[{nome, link, foto}], dm, resposta_publica, quando, quando_sugerido, por_que}`
+    - `estilo`: `produtos` ou `memes`. As imagens quem faz é o ChatGPT (a Isa cola o `pedido_chatgpt` lá, com as fotos dos produtos); a equipe não gera imagem.
+    - `quando`: `AAAA-MM-DDTHH:MM` (Brasília), o horário sugerido pra programar. O painel já abre o post com essa hora.
+    - Memes: sem `palavra`, sem `produtos`, sem `dm`.
   - resumo: `{texto, destaques:[...], fracos:[...], proximos_passos:[...]}`
   - aviso: `{texto}` (só quando precisa dela: conta desconectada, produto sumiu da vitrine etc.)
 - `marcar` + `id`: marca como lida uma história ou pedido da Isa que já foi usado.

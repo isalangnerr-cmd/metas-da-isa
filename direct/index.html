@@ -177,6 +177,7 @@ body[data-modo="fora"] .abas, body[data-modo="fora"] .topo .conta{display:none}
 .eq{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .eq-sec{display:flex;align-items:baseline;gap:8px;margin-top:8px}
 .eq-sec small{color:var(--muted);font-size:13px}
+.eq-dica{color:var(--muted);font-size:13px;margin:-4px 0 0}
 .eq-bloco small{display:block;color:var(--muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .eq-bloco p,.eq-fila p{white-space:pre-wrap;overflow-wrap:anywhere}
 .eq-passos{margin:0;padding-left:22px;display:grid;gap:10px}
@@ -186,6 +187,13 @@ body[data-modo="fora"] .abas, body[data-modo="fora"] .topo .conta{display:none}
 .eq-fila:first-of-type{border-top:0;padding-top:4px}
 .eq-fila small{color:var(--muted);font-size:12px;font-weight:700}
 .eq-fila .bt{min-height:32px;padding:5px 11px}
+.eq-det summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--creme);min-height:36px;display:flex;align-items:center}
+.eq-det[open] summary{margin-bottom:6px}
+.eq-det .eq-bloco+.eq-bloco{margin-top:8px}
+.eq-pedido{font-family:inherit;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);color:var(--ink);border-radius:10px;padding:10px 12px;margin:0;max-height:260px;overflow:auto}
+.eq-fotos{display:flex;gap:6px;flex-wrap:wrap}
+.eq-fotos a{display:block;width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.eq-fotos img{width:100%;height:100%;object-fit:cover}
 .linha{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .linha:first-child{border-top:0}
 .linha .cresce{flex:1;min-width:0}
@@ -606,7 +614,8 @@ async function salvarAuto(bt){
   bt.disabled = true;
   try{
     if(f.id) await z('PATCH', `/v1/comment-automations/${f.id}`, null, c); else await z('POST', '/v1/comment-automations', null, c);
-    fecharFolha(); aviso(f.id ? 'Automação salva' : 'Automação criada'); E.aba = 'automacoes'; pintarMenus(); verAutomacoes(true);
+    if(f.equipe) await feitoEq(f.equipe);
+    fecharFolha(); aviso(f.equipe ? 'Pronto! Post e automação feitos' : f.id ? 'Automação salva' : 'Automação criada'); E.aba = 'automacoes'; pintarMenus(); verAutomacoes(true);
   }catch(e){ bt.disabled = false; erroForm(explica(e)); }
 }
 
@@ -866,9 +875,13 @@ async function salvarPost(bt){
   }else c.isDraft = true;
   bt.disabled = true; const antes = bt.textContent; bt.textContent = q === 'agora' ? 'Publicando…' : 'Salvando…';
   try{
-    if(f.id) await z('PUT', `/v1/posts/${f.id}`, null, c); else await z('POST', '/v1/posts', null, c);
+    const r = f.id ? await z('PUT', `/v1/posts/${f.id}`, null, c) : await z('POST', '/v1/posts', null, c);
     fecharFolha(); aviso(q === 'agora' ? 'Post enviado pra publicar' : q === 'rascunho' ? 'Rascunho salvo' : 'Post programado');
     E.subaba = q === 'rascunho' ? 'draft' : q === 'agora' ? 'published' : 'scheduled'; E.aba = 'posts'; pintarMenus(); verPosts(true);
+    if(f.equipe && q !== 'rascunho' && ig){ // post da equipe: abre a automação já preenchida, ou dá por feito (memes não têm palavra)
+      const it = itemEq(f.equipe), post = r && r.post;
+      if(it && it.conteudo && it.conteudo.palavra && post && post._id) autoEq(f.equipe, post); else feitoEq(f.equipe);
+    }
   }catch(e){ bt.disabled = false; bt.textContent = antes; erroForm(explica(e)); }
 }
 
@@ -1225,6 +1238,17 @@ const DICA_EQ = {historia:'O que aconteceu essa semana? Uma cena de mãe, da rot
 const quandoEq = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo', weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}).replace(',', ''); };
 const textoEq = v => v == null ? '' : typeof v === 'string' ? v : Array.isArray(v) ? v.map(textoEq).filter(Boolean).join('\n') : typeof v === 'object' ? Object.values(v).map(textoEq).filter(Boolean).join(' · ') : String(v);
 const blocoEq = (rot, v) => { const t = textoEq(v).trim(); return t ? `<div class="eq-bloco">${rot ? `<small>${esc(rot)}</small>` : ''}<p>${esc(t)}</p></div>` : ''; };
+const ESTILO_EQ = {
+  produtos:'Estilo: foto realista de celular, ambiente colorido, maximalista e alegre (nada de casa bege). Cada produto "em cena", em uso, exatamente igual à foto de referência. Texto curto e grande em tipografia arredondada grossa, paleta creme #F3EEE3, roxo #4B2A8C e vermelho #E8433A, estrela vermelha de 4 pontas, selo "achado nº X" e "up to isa" no canto. SEM preço. Sem criança e sem pessoa (no máximo mão adulta com unhas vermelhas). Não copie textos de anúncio nem pessoas das fotos de referência.',
+  memes:'Estilo: foto hiper-realista com flash de celular, saturada e granulada, com a MESMA vira-lata caramelo adulta no papel da mãe e uma filhotinha caramelo no papel da filha em todas as imagens. Texto curto em minúsculas, branco com sombra rosa/roxa ou numa caixinha branca tipo figurinha. Nada de ilustração ou cartão. Sem pessoas e sem criança.'};
+function pedidoEq(c){
+  if(c.pedido_chatgpt) return textoEq(c.pedido_chatgpt);
+  const slides = Array.isArray(c.slides) ? c.slides.filter(s => s && (s.cena || s.texto || typeof s === 'string')) : [];
+  if(!slides.length) return '';
+  const linhas = slides.map((s, k) => typeof s === 'string' ? `${k + 1}. ${s}` : `${k + 1}. ${s.cena || ''}${s.texto ? ` Texto na imagem: "${s.texto}"` : ''}`.trim());
+  return `gere ${slides.length} imagens separadas, uma por vez, 4:5\n\n${ESTILO_EQ[c.estilo] || ESTILO_EQ.produtos}\n\n${linhas.join('\n')}`
+    + (c.estilo === 'memes' ? '' : '\n\nAs fotos dos produtos vão anexadas: mantenha cada produto exatamente igual.');
+}
 function corpoEq(i){
   const c = i.conteudo || {};
   if(i.tipo === 'tiktok'){
@@ -1234,9 +1258,21 @@ function corpoEq(i){
       + blocoEq('Legenda', c.legenda) + blocoEq('Duração', c.duracao) + blocoEq('Dicas pra gravar', c.dicas_gravacao) + blocoEq('Por que esse', c.por_que);
   }
   if(i.tipo === 'instagram'){
-    const prods = Array.isArray(c.produtos) ? c.produtos.map(p => typeof p === 'string' ? p : p && p.nome).filter(Boolean) : [];
-    return blocoEq('Capa', c.capa) + blocoEq('Legenda', c.legenda) + (c.palavra ? `<div class="chips"><span class="chip palavra">comenta ${esc(c.palavra)}</span></div>` : '')
-      + (prods.length ? blocoEq(`Produtos (${prods.length})`, prods.join(', ')) : '') + blocoEq('Quando', c.quando_sugerido) + blocoEq('Por que esse', c.por_que);
+    const prods = Array.isArray(c.produtos) ? c.produtos.map(p => typeof p === 'string' ? {nome:p} : p || {}).filter(p => p.nome) : [];
+    const slides = Array.isArray(c.slides) ? c.slides : [];
+    const lista = slides.map(s => typeof s === 'string' ? `<li><p>${esc(s)}</p></li>`
+      : `<li>${s.texto ? `<p>“${esc(s.texto)}”</p>` : ''}${s.cena ? `<small>${esc(s.cena)}</small>` : ''}</li>`).join('');
+    const fotos = prods.filter(p => link(p.foto)).map(p => `<a href="${link(p.foto)}" target="_blank" rel="noopener" title="${esc(p.nome)}"><img src="${link(p.foto)}" alt="${esc(p.nome)}" loading="lazy"></a>`).join('');
+    const pedido = pedidoEq(c);
+    return blocoEq(c.estilo === 'memes' ? 'Carrossel de memes' : 'Capa', c.estilo === 'memes' ? c.capa || c.tema : c.capa) + blocoEq('Legenda', c.legenda)
+      + (c.palavra ? `<div class="chips"><span class="chip palavra">comenta ${esc(c.palavra)}</span></div>` : '')
+      + (prods.length ? blocoEq(`Produtos (${prods.length})`, prods.map(p => p.nome).join(', ')) : '') + blocoEq('Quando', c.quando_sugerido) + blocoEq('Por que esse', c.por_que)
+      + (lista || pedido || fotos || c.dm ? `<details class="eq-det"><summary>Ver ${slides.length ? `os ${slides.length} slides, ` : ''}o pedido pro ChatGPT e a mensagem do direct</summary>
+          ${lista ? `<div class="eq-bloco"><small>Slides</small><ol class="eq-passos">${lista}</ol></div>` : ''}
+          ${pedido ? `<div class="eq-bloco"><small>Pedido pro ChatGPT</small><pre class="eq-pedido">${esc(pedido)}</pre></div>` : ''}
+          ${fotos ? `<div class="eq-bloco"><small>Fotos dos produtos (pra mandar junto pro ChatGPT)</small><div class="eq-fotos">${fotos}</div></div>` : ''}
+          ${blocoEq('Mensagem no direct', c.dm)}${blocoEq('Resposta no comentário', c.resposta_publica)}
+        </details>` : '');
   }
   return blocoEq('', c.texto) + blocoEq('O que funcionou', c.destaques) + blocoEq('O que não funcionou', c.fracos) + blocoEq('Próximos passos', c.proximos_passos);
 }
@@ -1246,7 +1282,7 @@ function cartaoEq(i, botoes, recado){
     ${corpoEq(i)}
     ${i.nota ? `<div class="nota"><b style="color:var(--ink)">Seu recado:</b> ${esc(i.nota)}</div>` : ''}
     ${recado ? `<label class="campo"><span>Recado pra equipe (opcional)</span><textarea class="eq-nota" style="min-height:60px" placeholder="Ex.: amei, mas troca o final"></textarea></label>` : ''}
-    <div class="acoes">${botoes.map(([d, rot, forte]) => `<button class="bt ${forte ? 'forte' : 'leve'}" data-a="eq-decidir" data-d="${d}" data-id="${esc(i.id)}">${rot}</button>`).join('')}</div>
+    <div class="acoes">${botoes.map(([d, rot, forte]) => `<button class="bt ${forte ? 'forte' : 'leve'}" ${d.startsWith('eq-') ? `data-a="${d}"` : `data-a="eq-decidir" data-d="${d}"`} data-id="${esc(i.id)}">${rot}</button>`).join('')}</div>
   </article>`;
 }
 const secaoEq = (titulo, n, extra) => `<div class="eq-sec"><h2>${titulo}</h2>${n !== null ? `<small>${num(n)}</small>` : ''}${extra || ''}</div>`;
@@ -1261,6 +1297,7 @@ async function verEquipe(recarregar){
   const L = E.equipe, porQuando = (a, b) => new Date(a.quando) - new Date(b.quando);
   const decidir = L.filter(i => i.status === 'proposta' || (i.tipo === 'aviso' && i.status === 'nova'));
   const gravar = L.filter(i => i.tipo === 'tiktok' && i.status === 'aprovada');
+  const montar = L.filter(i => i.tipo === 'instagram' && i.status === 'aprovada');
   const resumo = L.find(i => i.tipo === 'resumo' && i.status !== 'arquivada');
   const fila = L.filter(i => i.tipo === 'threads' && i.status === 'agendada').sort(porQuando);
   const sairam = L.filter(i => i.tipo === 'threads' && (i.status === 'publicada' || i.status === 'falhou')).sort(porQuando).reverse().slice(0, 10);
@@ -1268,10 +1305,12 @@ async function verEquipe(recarregar){
   const linhaThreads = (i, tirar) => `<div class="eq-fila" data-card="${esc(i.id)}"><div style="min-width:0"><small>${esc(quandoEq(i.quando))}${i.status === 'falhou' ? ' · <span style="color:var(--erro)">não saiu</span>' : ''}</small><p>${esc(i.conteudo.texto || '')}</p>
       ${i.conteudo.primeiro_comentario ? `<small>resposta: ${esc(curto(i.conteudo.primeiro_comentario, 80))}</small>` : ''}</div>
       ${tirar ? `<button class="bt leve" data-a="eq-decidir" data-d="tirar" data-id="${esc(i.id)}">Tirar</button>` : link(i.conteudo.url) ? `<a class="bt leve" href="${link(i.conteudo.url)}" target="_blank" rel="noopener">Ver ↗</a>` : ''}</div>`;
-  const nada = !decidir.length && !gravar.length && !resumo && !fila.length && !sairam.length;
+  const nada = !decidir.length && !gravar.length && !montar.length && !resumo && !fila.length && !sairam.length;
   $('#tela').innerHTML = `<div class="cab"><div><h1>Equipe</h1><p>${sub}</p></div><button class="bt leve" data-a="atualizar">Atualizar</button></div>
     ${nada ? `<div class="vazio"><b>A equipe ainda não começou</b>Quando a primeira rodada rodar, as propostas, os roteiros e a fila do Threads aparecem aqui.</div>` : ''}
     ${decidir.length ? secaoEq('Pra você decidir', decidir.length) + decidir.map(i => i.tipo === 'aviso' ? cartaoEq(i, [['lida', 'Ok, vi', true]]) : cartaoEq(i, [['aprovar', 'Aprovar', true], ['recusar', 'Não quero']], true)).join('') : ''}
+    ${montar.length ? secaoEq('Instagram pra montar', montar.length) + `<p class="eq-dica">1. Copie o pedido e cole numa conversa nova do ChatGPT, com as fotos dos produtos. 2. Salve as imagens no celular. 3. Toque em Montar o post e escolha as imagens: a legenda já vem pronta e, depois de programar, a automação do direct abre preenchida.</p>`
+      + montar.map(i => cartaoEq(i, [['eq-copiar', 'Copiar pedido pro ChatGPT', true], ['eq-montar', 'Montar o post', true], ...(i.conteudo && i.conteudo.palavra ? [['eq-auto', 'Só a automação']] : []), ['gravei', 'Pronto ✓'], ['arquivar', 'Desisti']])).join('') : ''}
     ${gravar.length ? secaoEq('Roteiros pra gravar', gravar.length) + gravar.map(i => cartaoEq(i, [['gravei', 'Gravei ✓', true], ['arquivar', 'Desisti']])).join('') : ''}
     ${resumo ? secaoEq('Resumo da equipe', null) + cartaoEq(resumo, resumo.status === 'nova' ? [['lida', 'Li', true]] : []) : ''}
     ${secaoEq('Conta pra equipe', null)}
@@ -1294,9 +1333,47 @@ async function decidirEq(bt){
   try{
     const r = await eq({acao:'decidir', id, decisao:d, ...(t && t.value.trim() ? {nota:t.value.trim()} : {})});
     const k = E.equipe.findIndex(x => x.id === id); if(k >= 0) E.equipe[k] = r.item;
-    aviso({aprovar:'Aprovado', recusar:'Recusado. A equipe vai ler seu recado', gravei:'Boa! Marcado como gravado', tirar:'Tirado da fila', lida:'Ok', arquivar:'Arquivado'}[d] || 'Feito');
+    aviso({aprovar:'Aprovado', recusar:'Recusado. A equipe vai ler seu recado', gravei:'Boa! Marcado como feito', tirar:'Tirado da fila', lida:'Ok', arquivar:'Arquivado'}[d] || 'Feito');
     verEquipe();
   }catch(e){ bts.forEach(b => b.disabled = false); falhou(e); }
+}
+
+const itemEq = id => (E.equipe || []).find(x => x.id === id);
+async function copiarPedidoEq(bt){
+  const i = itemEq(bt.dataset.id), t = i && pedidoEq(i.conteudo || {});
+  if(!t) return aviso('Essa proposta veio sem o pedido pro ChatGPT. Peça pra equipe no recado.');
+  try{ await navigator.clipboard.writeText(t); }
+  catch(_){ // sem permissão de área de transferência: seleciona o texto pra copiar na mão
+    const d = bt.closest('[data-card]').querySelector('.eq-det'); if(d){ d.open = true; const pre = d.querySelector('.eq-pedido');
+      if(pre){ const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); pre.scrollIntoView({block:'nearest'}); } }
+    return aviso('Selecionei o pedido: toque em Copiar');
+  }
+  aviso('Pedido copiado. Cole numa conversa nova do ChatGPT');
+}
+const legendaEq = c => textoEq(c.legenda);
+function montarPostEq(id){
+  const i = itemEq(id); if(!i) return;
+  if(!E.ig) return aviso('O Instagram não está conectado na Zernio.');
+  const c = i.conteudo || {};
+  abrirFormPost({content:legendaEq(c), platforms:[{platform:'instagram'}]}, true);
+  E.form.equipe = id; $('#folha-titulo').textContent = 'Montar o post da equipe';
+  const m = String(c.quando || '').match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+  if(m && new Date(`${m[1]}T${m[2]}`) > new Date()) $('#p-data').value = `${m[1]}T${m[2]}`;
+}
+function autoEq(id, post){
+  // post = o que a Zernio devolveu ao programar; sem post, a Isa escolhe na lista
+  const i = itemEq(id); if(!i) return;
+  const c = i.conteudo || {}, ig = post && alvo(post, 'instagram');
+  abrirFormAuto(null, post ? (ig && ig.platformPostId ? {modo:'post', platformPostId:ig.platformPostId, postId:'', titulo:curto(post.content, 80), foto:''}
+                                                       : {modo:'post', platformPostId:'', postId:post._id, titulo:curto(post.content, 80), foto:''})
+                           : {modo:'post', platformPostId:'', postId:'', titulo:'', foto:''});
+  E.form.equipe = id;
+  if(c.palavra) $('#f-palavras').value = String(c.palavra);
+  if(c.dm){ $('#f-dm').value = textoEq(c.dm); contarDm(); }
+  if(c.resposta_publica) $('#f-pub').value = textoEq(c.resposta_publica);
+}
+async function feitoEq(id){ // marca a proposta como feita sem atrapalhar o resto
+  try{ const r = await eq({acao:'decidir', id, decisao:'gravei'}); const k = (E.equipe || []).findIndex(x => x.id === id); if(k >= 0) E.equipe[k] = r.item; }catch(_){}
 }
 
 // ====================== folha ======================
@@ -1313,6 +1390,9 @@ const ACAO = {
   recarregar: () => { E.autos = E.posts = E.postsIg = E.coment = E.equipe = null; E.dash = {}; iniciar(); },
   atualizar: () => ({equipe:verEquipe, automacoes:verAutomacoes, posts:verPosts, comentarios:verComentarios, resultados:verResultados})[E.aba](true),
   'eq-decidir': el => decidirEq(el),
+  'eq-copiar': el => copiarPedidoEq(el),
+  'eq-montar': el => montarPostEq(el.dataset.id),
+  'eq-auto': el => autoEq(el.dataset.id, null),
   sair: async () => { await sb.auth.signOut(); },
   'trocar-chave': () => telaConectar('', true),
   'nova-auto': () => abrirFormAuto(null),
