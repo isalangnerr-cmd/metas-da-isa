@@ -684,6 +684,10 @@ button.cal-d:not(.tem){cursor:pointer}
 .lembs li small{display:block;font-weight:800;font-size:11.5px;opacity:.7}
 .lembs .x{color:var(--creme-ink)}
 @media (max-width:380px){.etapa small{font-size:9.5px}}
+.tbtns .ed,.hab .ed{border:0;background:none;color:var(--muted);font-size:17px;padding:4px 6px;min-width:32px}
+.ed[aria-pressed="true"]{color:var(--creme)}
+.ed-form{margin-top:8px}
+.ed-form .field{font-size:16px}
 @media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){.pote,.seq,.selo{transform:none}}
 @media (prefers-reduced-motion:reduce){.org-spin,.org-acoes .ouvindo{animation:none}}
@@ -2068,9 +2072,40 @@ function habRow(h, full){
       return `<button class="hd ${ok?'ok':''} ${k===hoje?'hoje':''}" data-act="habDia" data-id="${esc(h.id)}" data-d="${k}" ${k>hoje?'disabled':''} aria-pressed="${!!ok}" aria-label="${esc(h.titulo)}, ${nm}">${nm[0].toUpperCase()}</button>`; }).join('') + '</div>'; }
   return `<li class="step hab ${feito?'done':''}" style="--area:${cor}">
     <button class="chk" data-act="hab" data-id="${esc(h.id)}" aria-pressed="${feito}" aria-label="${feito?'Desmarcar hoje':'Marcar hoje'}: ${esc(h.titulo)}">${STAR}</button>
-    <div class="txt"><b>${esc(h.titulo)}</b><small>${sub}</small>${dots}</div>
-    ${full ? `<button class="x" data-act="delHab" data-id="${esc(h.id)}" aria-label="Apagar hábito ${esc(h.titulo)}">×</button>` : `<span class="pts">${feito?'feito':'+1'}</span>`}
+    <div class="txt"><b>${esc(h.titulo)}</b><small>${sub}</small>${dots}${full && ui.editHab === h.id ? habEditForm(h) : ''}</div>
+    ${full ? `<div class="tbtns"><button class="ed" data-act="editHab" data-id="${esc(h.id)}" aria-pressed="${ui.editHab === h.id}" aria-label="Editar hábito ${esc(h.titulo)}">✎</button><button class="x" data-act="delHab" data-id="${esc(h.id)}" aria-label="Apagar hábito ${esc(h.titulo)}">×</button></div>` : `<span class="pts">${feito?'feito':'+1'}</span>`}
   </li>`;
+}
+/* edição: muda só nome, área e meta (hábito) ou nome, área e data (tarefa); o histórico de dias e as estrelas ficam como estão */
+function habEditForm(h){
+  const id = esc(h.id), meta = +h.metaSemana || 7;
+  return `<form class="form-row addf ed-form" data-form="editHab" data-id="${id}">
+    <input class="field" id="eh-t${id}" maxlength="80" value="${esc(h.titulo)}" aria-label="Nome do hábito" style="flex:1 1 100%">
+    <select class="field" id="eh-a${id}" aria-label="Área do hábito">${areaOpts(AREAS[h.area] ? h.area : 'saude')}</select>
+    <select class="field" id="eh-m${id}" aria-label="Quantas vezes por semana">${[7,6,5,4,3,2,1].map(n => `<option value="${n}" ${n===meta?'selected':''}>${n===7?'todo dia':n+'x por semana'}</option>`).join('')}</select>
+    <div class="lrow" style="flex:1 1 100%"><button class="btn" type="submit">salvar</button><button class="btn ghost" type="button" data-act="editHab" data-id="">cancelar</button></div></form>`;
+}
+function tarEditForm(t){
+  const id = esc(t.id);
+  return `<form class="form-row addf ed-form" data-form="editTar" data-id="${id}">
+    <input class="field" id="et-t${id}" maxlength="140" value="${esc(t.titulo)}" aria-label="Nome da tarefa" style="flex:1 1 100%">
+    <select class="field" id="et-a${id}" aria-label="Área da tarefa">${areaOpts(AREAS[t.area] ? t.area : 'eu')}</select>
+    <input class="field" type="date" id="et-d${id}" value="${esc(t.data||'')}" aria-label="Data (opcional)">
+    <div class="lrow" style="flex:1 1 100%"><button class="btn" type="submit">salvar</button><button class="btn ghost" type="button" data-act="editTar" data-id="">cancelar</button></div></form>`;
+}
+function salvarHab(id){
+  const raw = state.habitos[id]; if(!raw) return; const v = k => (document.getElementById(k + id) || {}).value;
+  const titulo = String(v('eh-t') || '').trim(); if(!titulo){ toast('o hábito precisa de um nome ✦'); return; }
+  const h = clone(raw); h.titulo = titulo.slice(0,80); const a = v('eh-a'); if(AREAS[a]) h.area = a;
+  h.metaSemana = Math.max(1, Math.min(7, parseInt(v('eh-m')) || +h.metaSemana || 7));
+  state.habitos[id] = h; saveDoc('habitos', id); ui.editHab = null; render(); toast('hábito atualizado ✦');
+}
+function salvarTar(id){
+  const raw = state.tarefas[id]; if(!raw) return; const v = k => (document.getElementById(k + id) || {}).value;
+  const titulo = String(v('et-t') || '').trim(); if(!titulo){ toast('a tarefa precisa de um nome ✦'); return; }
+  const t = clone(raw); t.titulo = titulo.slice(0,140); const a = v('et-a'); if(AREAS[a]) t.area = a;
+  const d = String(v('et-d') || ''); t.data = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+  state.tarefas[id] = t; saveDoc('tarefas', id); ui.editTar = null; render(); toast('tarefa atualizada ✦');
 }
 function tarRow(t){
   const cor = (AREAS[t.area]||AREAS.eu).cor, hoje = dk(); let quando = '';
@@ -2078,8 +2113,8 @@ function tarRow(t){
   else if(t.data) quando = t.data < hoje ? `<span class="tag late">atrasada · ${fmtD(t.data)}</span>` : t.data === hoje ? `<span class="tag late">é hoje</span>` : `<span class="tag num">${fmtD(t.data)}</span>`;
   return `<li class="step tar ${t.feita?'done':''}" style="--area:${cor}">
     <button class="chk" data-act="tar" data-id="${esc(t.id)}" aria-pressed="${!!t.feita}" aria-label="${t.feita?'Desmarcar':'Marcar como feita'}: ${esc(t.titulo)}">${STAR}</button>
-    <div class="txt"><b>${esc(t.titulo)}</b><small><span class="tag area">${esc((AREAS[t.area]||AREAS.eu).nome)}</span>${quando}</small></div>
-    <div class="tbtns">${t.feita ? '' : `<button class="foco ${t.foco?'on':''}" data-act="focoTar" data-id="${esc(t.id)}" aria-pressed="${!!t.foco}" aria-label="${t.foco?'Tirar do foco':'Colocar no foco'}: ${esc(t.titulo)}">★</button>`}<button class="x" data-act="delTar" data-id="${esc(t.id)}" aria-label="Apagar tarefa ${esc(t.titulo)}">×</button></div>
+    <div class="txt"><b>${esc(t.titulo)}</b><small><span class="tag area">${esc((AREAS[t.area]||AREAS.eu).nome)}</span>${quando}</small>${ui.tab === 'rotina' && ui.editTar === t.id ? tarEditForm(t) : ''}</div>
+    <div class="tbtns">${ui.tab === 'rotina' ? `<button class="ed" data-act="editTar" data-id="${esc(t.id)}" aria-pressed="${ui.editTar === t.id}" aria-label="Editar tarefa ${esc(t.titulo)}">✎</button>` : ''}${t.feita ? '' : `<button class="foco ${t.foco?'on':''}" data-act="focoTar" data-id="${esc(t.id)}" aria-pressed="${!!t.foco}" aria-label="${t.foco?'Tirar do foco':'Colocar no foco'}: ${esc(t.titulo)}">★</button>`}<button class="x" data-act="delTar" data-id="${esc(t.id)}" aria-label="Apagar tarefa ${esc(t.titulo)}">×</button></div>
   </li>`;
 }
 const areaOpts = sel => Object.entries(AREAS).map(([k,v]) => `<option value="${k}" ${k===sel?'selected':''}>${v.nome}</option>`).join('');
@@ -2464,6 +2499,8 @@ document.addEventListener('click', e => {
     case 'hab': toggleHab(b.dataset.id); break;
     case 'habDia': toggleHab(b.dataset.id, b.dataset.d); break;
     case 'delHab': delHab(b.dataset.id); break;
+    case 'editHab': ui.editHab = b.dataset.id && ui.editHab !== b.dataset.id ? b.dataset.id : null; render(); break;
+    case 'editTar': ui.editTar = b.dataset.id && ui.editTar !== b.dataset.id ? b.dataset.id : null; render(); break;
     case 'tar': toggleTar(b.dataset.id); break;
     case 'focoTar': focoTar(b.dataset.id); break;
     case 'delTar': delTar(b.dataset.id); break;
@@ -2571,6 +2608,8 @@ document.addEventListener('submit', e => {
   if(form==='hab'){ const t=$('#hf-t'); const v=t.value; t.value=''; addHab(v, $('#hf-a').value, $('#hf-m').value); const n=$('#hf-t'); if(n) n.focus(); }
   if(form==='tar'){ const t=$('#tf-t'), d=$('#tf-d'); const v=t.value, dv=d.value; t.value=''; d.value=''; addTar(v, $('#tf-a').value, dv); const n=$('#tf-t'); if(n) n.focus(); }
   if(form==='notaRap'){ notaRapida(); }
+  if(form==='editHab'){ salvarHab(f.dataset.id); }
+  if(form==='editTar'){ salvarTar(f.dataset.id); }
   if(form==='lista'){ const col = f.dataset.col, i = document.getElementById('li-' + col), tp = $('#li-tipo'); const v = i ? i.value : ''; if(listaAdd(col, v, tp && tp.value)){ i.value = ''; render(); const n = document.getElementById('li-' + col); if(n) n.focus(); } }
   if(form==='cont'){ const t = $('#cf-t'); if(contAdd({titulo: t.value, rede: $('#cf-r').value, data: $('#cf-d').value})){ t.value = ''; $('#cf-d').value = ''; render(); toast('ideia anotada ✦'); } }
   if(form==='pessoa'){ const n = $('#pn-n'), o = $('#pn-o'); const id = pessoaAdd(n.value, o.value); if(id){ n.value = ''; o.value = ''; ui.pAberta = id; ui.pBusca = ''; render(); const lb = document.getElementById('lb-t' + id); if(lb) lb.focus(); } }
