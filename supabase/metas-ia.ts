@@ -2,6 +2,7 @@
 //  - modo "diario": lê as entradas do diário de um mês e devolve os temas que mais apareceram + uma reflexão curta.
 //  - modo "organizar": lê um recado (texto e/ou fotos/prints) e sugere itens pro app (compromisso, tarefa,
 //    hábito, passinho, meta, % de leitura). Nada é gravado aqui: o app mostra as sugestões e a Isa confirma.
+//  - modo "pergunta": responde perguntas sobre as pessoas (ex: "o que eu sei da Carol?") com as lembranças dela.
 //  - modo "ping": só diz se a chave do Claude está configurada (não lê nada).
 // Segredo necessário: ANTHROPIC_API_KEY (Supabase > Edge Functions > Secrets).
 // Ela roda no projeto do Supabase que tem a chave do Claude (hoje, o do Roda do Tempo) e não guarda nada:
@@ -53,7 +54,8 @@ const SCHEMA_DIARIO = {
   },
 } as const;
 
-const TIPOS = ["compromisso", "tarefa", "marcar_habito", "habito_novo", "riscar_passinho", "passinho_novo", "meta_nova", "leitura"] as const;
+const TIPOS = ["compromisso", "tarefa", "marcar_habito", "habito_novo", "riscar_passinho", "passinho_novo", "meta_nova", "leitura", "livro", "assistir", "compra", "pessoa", "conteudo"] as const;
+const REDES = ["", "instagram", "reels", "stories", "tiktok", "threads", "whatsapp", "linkedin", "youtube"];
 const SCHEMA_ORGANIZAR = {
   type: "object", additionalProperties: false,
   required: ["resposta", "itens", "duvidas"],
@@ -64,15 +66,15 @@ const SCHEMA_ORGANIZAR = {
       type: "array",
       items: {
         type: "object", additionalProperties: false,
-        required: ["tipo", "titulo", "data", "hora", "hora_fim", "local", "descricao", "area", "habito_id", "meta_id", "marco_id", "passo_id", "livro_id", "pct", "vezes_semana", "tempo", "horizonte", "trecho"],
+        required: ["tipo", "titulo", "data", "hora", "hora_fim", "local", "descricao", "area", "habito_id", "meta_id", "marco_id", "passo_id", "livro_id", "pct", "vezes_semana", "tempo", "horizonte", "livro_status", "assistir_tipo", "rede", "pessoa_id", "trecho"],
         properties: {
           tipo: { type: "string", enum: [...TIPOS] },
-          titulo: { type: "string", description: "Título curto em português do Brasil, em minúsculas, começando com verbo quando for tarefa/passinho." },
+          titulo: { type: "string", description: "Título curto em português do Brasil, em minúsculas, começando com verbo quando for tarefa/passinho. Livro, série, filme: o nome como é conhecido. Pessoa: o nome da pessoa (com maiúscula). Compra: só a coisa (ex: leite)." },
           data: txt("YYYY-MM-DD. Compromisso: o dia. Tarefa: o prazo. Marcar hábito: o dia em que foi feito. Meta nova: data limite."),
           hora: txt("HH:MM 24h, só para compromisso."),
           hora_fim: txt("HH:MM 24h, só para compromisso."),
-          local: txt("Local do compromisso."),
-          descricao: txt("Detalhes úteis (ex: o que levar)."),
+          local: txt("Local do compromisso. Pessoa: de onde ela conhece a pessoa (ex: escola da filha), se disser."),
+          descricao: txt("Detalhes úteis (ex: o que levar). Pessoa: a lembrança, o que a pessoa contou, em uma frase curta. Livro: autor. Conteúdo: o roteiro ou a ideia em detalhes."),
           area: { type: "string", enum: ["", "carreira", "saude", "familia", "eu"], description: "Área da vida para tarefa, hábito novo ou meta nova." },
           habito_id: txt("id de um hábito existente (marcar_habito)."),
           meta_id: txt("id de uma meta existente (riscar_passinho, passinho_novo)."),
@@ -83,6 +85,10 @@ const SCHEMA_ORGANIZAR = {
           vezes_semana: { type: "integer", description: "Hábito novo: quantas vezes por semana (1 a 7). 0 quando não se aplica." },
           tempo: { type: "integer", description: "Passinho novo: 5, 15 ou 60 minutos. 0 quando não se aplica." },
           horizonte: { type: "string", enum: ["", "curto", "medio", "longo"], description: "Meta nova: curto (até 3 meses), medio (3 a 12 meses), longo (1 a 5 anos)." },
+          livro_status: { type: "string", enum: ["", "lendo", "quero"], description: "Livro: lendo (começou) ou quero (quer ler)." },
+          assistir_tipo: { type: "string", enum: ["", "serie", "filme"], description: "Assistir: série ou filme." },
+          rede: { type: "string", enum: REDES, description: "Conteúdo: rede onde vai postar." },
+          pessoa_id: txt("Pessoa: id de uma pessoa que já existe na lista, se for ela."),
           trecho: txt("Trecho curto do recado que justifica este item."),
         },
       },
@@ -91,6 +97,24 @@ const SCHEMA_ORGANIZAR = {
 } as const;
 
 // ---------- prompts ----------
+function listaPessoas(ps: A) {
+  return (Array.isArray(ps) ? ps : []).slice(0, 300).map((p: A) => `- ${p.id}: ${String(p.nome || "").slice(0, 80)}${p.onde ? ` (${String(p.onde).slice(0, 80)})` : ""}` +
+    (p.lembrancas || []).slice(0, 30).map((l: A) => `\n    - ${String(l.dia || "").slice(0, 10)}: ${String(l.texto || "").slice(0, 300)}`).join("")).join("\n") || "(nenhuma)";
+}
+const SCHEMA_PERGUNTA = {
+  type: "object", additionalProperties: false, required: ["resposta", "pessoas_ids"],
+  properties: {
+    resposta: { type: "string", description: "Resposta curta e calorosa, em português do Brasil, em minúsculas, com as lembranças e as datas. Se não houver nada anotado, diga isso com carinho." },
+    pessoas_ids: { type: "array", items: { type: "string" }, description: "ids das pessoas de que a resposta fala." },
+  },
+} as const;
+function promptPergunta(c: A) {
+  return `Você ajuda a Isa a lembrar do que as pessoas contaram pra ela, pra ela puxar assunto quando reencontrar cada uma. Hoje é ${c.hoje || ""}.
+Responda à pergunta dela usando SÓ as lembranças abaixo. Diga há quanto tempo foi cada coisa quando ajudar (ex: "em outubro ela disse que…"). Se fizer sentido, sugira em uma frase um assunto pra puxar. Não invente nada.
+
+Pessoas e lembranças:
+${listaPessoas(c.pessoas)}`;
+}
 function promptDiario(mes: string) {
   return `Você lê o diário guiado da Isa e devolve os temas do mês ${mes} e uma reflexão curta.
 A Isa é mãe de uma menina pequena, organiza metas de carreira, saúde, família e de si mesma, e escreve todo dia respondendo 3 perguntas: uma sobre o que deu energia, uma sobre uma pequena vitória e uma sobre o que faria diferente amanhã. Ela também marca o humor do dia de 1 (😞) a 5 (😄).
@@ -105,6 +129,7 @@ function promptOrganizar(c: A) {
     `  - marco ${k.id}: ${k.titulo}\n` + (k.passos || []).map((p: A) => `    - passinho ${p.id}: ${p.titulo}${p.feito ? " (já riscado)" : ""}`).join("\n")).join("\n")).join("\n") || "(nenhuma)";
   const livros = (c.livros || []).map((l: A) => `- ${l.id}: ${l.titulo} (está em ${l.pct}%)`).join("\n") || "(nenhum)";
   const tarefas = (c.tarefas || []).map((t: A) => `- ${t.titulo}${t.data ? ` (${t.data})` : ""}`).join("\n") || "(nenhuma)";
+  const pessoas = listaPessoas(c.pessoas);
   return `Você é a caixa de entrada do app "metas da isa". A Isa cola recados, prints de grupos (escola, família), fotos de convites ou fala pelo microfone. Seu trabalho é entender e sugerir o que registrar no app. Nada entra sem ela confirmar.
 
 Hoje é ${c.diaSemana || ""}, ${c.hoje}, ${c.agora} (horário dela). Resolva datas relativas ("sexta", "amanhã", "dia 12") a partir de hoje; se o mês não estiver claro, use a próxima ocorrência no futuro. Horários em 24h.
@@ -118,6 +143,11 @@ Tipos de item:
 - passinho_novo: um próximo passo concreto que cabe numa meta existente (meta_id e marco_id).
 - meta_nova: um objetivo maior, de semanas ou meses, que não está na lista.
 - leitura: ela conta em que % está um livro que está lendo (livro_id e pct).
+- livro: um livro que ela começou a ler (livro_status "lendo") ou quer ler (livro_status "quero"). Autor em descricao, se disser.
+- assistir: série (assistir_tipo "serie") ou filme ("filme") que ela quer assistir.
+- compra: algo pra comprar. UM item por coisa (ex: "comprar leite, pão e fralda" vira 3 itens: leite, pão, fralda).
+- pessoa: algo que alguém contou pra ela ou sobre alguém que ela conheceu (ex: "a Carol da escola disse que a filha Alice tem 2 anos" → titulo "Carol", local "escola", descricao "filha Alice, 2 anos"). Se várias coisas sobre a mesma pessoa, pode juntar numa frase ou fazer um item por lembrança. Se a pessoa já está na lista, use pessoa_id.
+- conteudo: ideia de post ou algo pra gravar/postar. rede se ela disser (instagram, reels, stories, tiktok, threads, whatsapp, linkedin, youtube); data se disser quando postar.
 
 Hábitos dela:
 ${habitos}
@@ -131,10 +161,15 @@ ${livros}
 Tarefas que já existem (não duplique):
 ${tarefas}
 
+Pessoas que ela já anotou (com o que ela sabe de cada uma):
+${pessoas}
+
 Regras:
 - Um recado pode gerar vários itens (ex.: festa na escola sexta 15h, levar prato doce → compromisso na sexta 15h + tarefa "levar prato doce" com prazo na sexta).
 - Só use ids que existem nas listas acima. Se não achar o hábito, a meta ou o livro certo, não invente id: use habito_novo, meta_nova ou tarefa, ou escreva a dúvida.
-- Não invente informação. Se algo essencial estiver ambíguo, proponha mesmo assim com o que tiver e escreva a dúvida em "duvidas".
+- Não invente informação. Se faltar algo essencial (ex: o horário de um compromisso, o dia), proponha o item mesmo assim com o que tiver e PERGUNTE em "duvidas" (uma pergunta curta e direta por coisa que falta). Se o recado já trouxer "Respostas:" às suas dúvidas, use-as e não pergunte de novo.
+- Se a mensagem for uma PERGUNTA dela (ex: "o que eu sei da Carol?", "quando é a festa?"), responda em "resposta" usando o que está nas listas acima (para pessoas, conte as lembranças com as datas) e não crie itens só por causa da pergunta.
+- Só marque hábito (marcar_habito) quando ela disser que JÁ fez.
 - Saúde: só registre o que foi dito, sem conselho médico.
 - Títulos curtos, em português do Brasil, em minúsculas. Campos sem informação: "" para texto, -1 para pct, 0 para vezes_semana e tempo.
 - Se não houver nada para registrar, devolva itens vazio e explique em "resposta".`;
@@ -179,6 +214,13 @@ Deno.serve(async (req) => {
       const texto = ents.map((e: A) => `### ${String(e.dia).slice(0, 10)}${e.humor ? ` · humor ${CARAS[+e.humor] || ""} (${e.humor}/5)` : ""}\n` +
         (e.perguntas || []).map((p: string, i: number) => `- ${String(p).slice(0, 200)}\n  ${String((e.respostas || [])[i] || "(sem resposta)").slice(0, 2000)}`).join("\n")).join("\n\n");
       const out = await pedir(client, promptDiario(mes), [{ type: "text", text: `Diário de ${mes}:\n\n${texto}` }], SCHEMA_DIARIO, "medium");
+      return "erro" in out ? json(out, 422) : json(out.resultado);
+    }
+
+    if (body.modo === "pergunta") {
+      const q = String(body.pergunta || "").slice(0, 2000);
+      if (!q.trim()) return json({ erro: "vazio" }, 400);
+      const out = await pedir(client, promptPergunta(body.contexto || {}), [{ type: "text", text: q }], SCHEMA_PERGUNTA, "low");
       return "erro" in out ? json(out, 422) : json(out.resultado);
     }
 

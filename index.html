@@ -123,7 +123,7 @@ main{padding-top:18px;display:grid;gap:22px}
 .addf{margin-top:10px;align-items:stretch}
 .addf select.field{flex:1 1 120px}
 .ver-tudo{border:0;background:none;color:var(--roxo);font-weight:800;font-size:13px;padding:4px 0}
-body[data-view="rotina"] .fab,body[data-view="leituras"] .fab,body[data-view="diario"] .fab{display:none}
+body[data-view="rotina"] .fab,body[data-view="leituras"] .fab,body[data-view="diario"] .fab,body[data-view="pessoas"] .fab{display:none}
 body:not([data-view="hoje"]) .top .stats,body:not([data-view="hoje"]) .top .nivel{display:none}
 .leit-hero{background:linear-gradient(135deg,color-mix(in srgb,var(--a-eu) 18%,var(--surface)),var(--surface));border:2px solid color-mix(in srgb,var(--a-eu) 45%,var(--line));border-radius:var(--r);padding:14px;display:grid;gap:10px;box-shadow:var(--shadow)}
 .leit-hero h2{color:var(--a-eu)}
@@ -631,6 +631,59 @@ button.cal-d:not(.tem){cursor:pointer}
 .cal-leit .cal-d.tem{background:var(--creme)}
 .sem-nav{margin:-2px 0 10px}
 .sem-nav b{min-width:120px}
+
+/* ================= NOTA RÁPIDA / LISTAS / CONTEÚDO / PESSOAS ================= */
+.brand-btns{display:flex;gap:6px;align-items:center}
+.nota-rap{background:var(--surface);border:3px solid var(--sticker);border-radius:var(--r);box-shadow:var(--shadow);padding:12px;display:grid;gap:8px;margin-bottom:14px}
+.nr-top b{display:block;font-family:var(--display);font-weight:600;font-size:16px}
+.nr-top small{display:block;color:var(--muted);font-weight:700;font-size:12.5px}
+.nota-rap textarea{width:100%;font-size:16px;min-height:58px;resize:vertical}
+.nr-acoes{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap}
+.nr-acoes .ouvindo{border-color:var(--cereja);color:var(--cereja);animation:pulsa 1.2s infinite}
+.rot-chips{margin:0 0 14px}
+.rot-chips .num{opacity:.75;font-weight:800}
+.org-duv textarea{width:100%;font-size:16px;margin-top:6px}
+.org-duv .lrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.org-card textarea.field{width:100%;font-size:16px;min-height:auto}
+.etapas{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.etapa{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:6px 2px;display:grid;justify-items:center;gap:0;color:var(--ink);min-width:0}
+.etapa b{font-family:var(--display);font-size:20px;line-height:1.1}
+.etapa small{font-size:10.5px;font-weight:800;color:var(--muted);text-align:center;line-height:1.15}
+.etapa[aria-pressed="true"]{background:var(--creme);border-color:var(--sticker);color:var(--creme-ink)}
+.etapa[aria-pressed="true"] small{color:var(--creme-ink)}
+.conts{display:grid;gap:10px}
+.cont{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:10px 12px;display:grid;gap:8px}
+.cont.atras{border-color:color-mix(in srgb,var(--cereja) 70%,var(--line))}
+.cont-t{background:none;border:0;padding:0;text-align:left;width:100%;color:var(--ink);display:grid;gap:4px}
+.cont-t b{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.cont-t small{display:flex;gap:4px;flex-wrap:wrap}
+.cont-acoes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cont-acoes .btn{min-height:34px;padding:6px 12px;font-size:13px}
+.cont-rot{margin:0;color:var(--muted);font-size:13px;white-space:pre-line}
+.cont-ed{display:grid;gap:8px}
+.cont-ed textarea{width:100%;font-size:16px}
+.pq{display:flex;gap:6px;margin-bottom:10px}
+.pq .field{flex:1 1 0;width:0;min-width:0;font-size:16px}
+.pq .btn{flex:none}
+#view>*{min-width:0}
+.pq-resp p{white-space:pre-line}
+.pbusca{margin-bottom:12px}
+.pbusca .field{width:100%;font-size:16px}
+.pessoas{display:grid;gap:10px;margin-bottom:18px}
+.pessoa{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:10px 12px;display:grid;gap:6px}
+.pessoa.aberta{border-color:var(--sticker)}
+.pessoa-top{display:flex;gap:10px;align-items:center;background:none;border:0;padding:0;text-align:left;color:var(--ink);width:100%}
+.pessoa-av{width:38px;height:38px;flex:none;border-radius:50%;background:var(--cereja);color:#fff;border:2.5px solid var(--sticker);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:17px}
+.pessoa-top b{display:block;font-weight:800;font-size:15.5px}
+.pessoa-top small{display:block;color:var(--muted);font-weight:700;font-size:12.5px}
+.pessoa-ult{margin:0;color:var(--muted);font-size:13.5px}
+.pessoa-in{display:grid;gap:8px}
+.lembs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lembs li{display:flex;gap:8px;align-items:flex-start;background:var(--creme);color:var(--creme-ink);border-radius:14px;padding:8px 10px;font-weight:600}
+.lembs li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lembs li small{display:block;font-weight:800;font-size:11.5px;opacity:.7}
+.lembs .x{color:var(--creme-ink)}
+@media (max-width:380px){.etapa small{font-size:9.5px}}
 @media (max-width:380px){.tab{font-size:10px}.tab svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){.pote,.seq,.selo{transform:none}}
 @media (prefers-reduced-motion:reduce){.org-spin,.org-acoes .ouvindo{animation:none}}
@@ -640,7 +693,7 @@ button.cal-d:not(.tem){cursor:pointer}
   <header class="top">
     <div class="brand">
       <div class="logo"><svg class="st" viewBox="0 0 24 24"><path d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z"/></svg>metas da isa</div>
-      <button class="icon-btn org-btn" data-act="organizar" aria-label="Organizar: colar um recado, mandar foto ou falar">📥 organizar</button>
+      <div class="brand-btns"><button class="icon-btn org-btn" data-act="irPessoas" aria-label="Pessoas">👥 pessoas</button><button class="icon-btn org-btn" data-act="organizar" aria-label="Organizar: colar um recado, mandar foto ou print">📥</button></div>
     </div>
     <div class="stats">
       <div class="pote" id="pote">
@@ -745,7 +798,7 @@ const VIVAS = ['riscado. que delícia riscar 🤏','mais uma pro pote ✦','come
 const FRASES = ['não precisa dar conta de tudo. precisa dar um passinho.','meta grande se come pelas beiradas 🤏','5 minutos no cochilo também contam.','feito é melhor que perfeito.','hoje vale até o passinho mais bobo.','você não tá atrasada, tá no seu tempo 🥹','não deixa o foguinho apagar hoje 🔥'];
 const EX = JSON.parse(document.getElementById('exemplos').textContent);
 
-const state = {metas:{}, habitos:{}, tarefas:{}, livros:{}, diario:{}, diarioMes:{}, geral:null, loaded:{metas:false,geral:false}, mode:'loading', slow:false};
+const state = {metas:{}, habitos:{}, tarefas:{}, livros:{}, diario:{}, diarioMes:{}, compras:{}, assistir:{}, pessoas:{}, conteudo:{}, geral:null, loaded:{metas:false,geral:false}, mode:'loading', slow:false};
 const ui = {tab:'hoje', tempo:0, horiz:'todos', area:'todas', open:new Set(), confirm:null, ai:{}, edit:null};
 
 /* ---------- utils ---------- */
@@ -790,7 +843,7 @@ function queueWrite(key, run){
     .catch(e => { console.error(e); toast(e && e.code==='quota_exceeded' ? 'o espaço encheu. apague metas antigas pra continuar.' : 'não consegui salvar agora. tenta de novo daqui a pouco.'); })
     .finally(() => { dirty[key]--; });
 }
-function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({metas:state.metas, habitos:state.habitos, tarefas:state.tarefas, livros:state.livros, diario:state.diario, diarioMes:state.diarioMes, geral:state.geral})); }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({metas:state.metas, habitos:state.habitos, tarefas:state.tarefas, livros:state.livros, diario:state.diario, diarioMes:state.diarioMes, compras:state.compras, assistir:state.assistir, pessoas:state.pessoas, conteudo:state.conteudo, geral:state.geral})); }catch(e){} }
 function saveDoc(col, id){
   if(state.mode==='local') return saveLocal();
   if(col === 'tarefas') gsAgenda();
@@ -814,7 +867,7 @@ function saveGeral(){
 }
 function startLocal(){
   state.mode='local'; let saved=null; try{ saved = JSON.parse(localStorage.getItem(LS)||'null'); }catch(e){}
-  if(saved){ state.habitos = saved.habitos || {}; state.tarefas = saved.tarefas || {}; state.livros = saved.livros || {}; state.diario = saved.diario || {}; state.diarioMes = saved.diarioMes || {}; }
+  if(saved){ state.habitos = saved.habitos || {}; state.tarefas = saved.tarefas || {}; state.livros = saved.livros || {}; state.diario = saved.diario || {}; state.diarioMes = saved.diarioMes || {}; ['compras','assistir','pessoas','conteudo'].forEach(c => state[c] = saved[c] || {}); }
   if(saved && saved.metas){ state.metas = saved.metas; state.geral = Object.assign(defGeral(), saved.geral||{}); }
   else { EX.metas.forEach(m => state.metas[m.id] = clone(m)); state.geral = Object.assign(defGeral(), {recompensas: clone(EX.recompensas).map(r=>({...r,exemplo:true}))}); }
   state.loaded = {metas:true, geral:true}; render();
@@ -909,7 +962,7 @@ function startDb(uidv){
     if(!(dirty['estado/geral']>0)) state.geral = snap.exists ? Object.assign(defGeral(), snap.data()) : (state.geral || defGeral());
     if(!snap.metadata.fromCache) state.loaded.geral = true; settle(); render();
   }, e => { clearTimeout(timer); state.err = e.code; render(); });
-  watchCol('habitos'); watchCol('tarefas'); watchCol('livros'); watchCol('diario'); watchCol('diarioMes');
+  watchCol('habitos'); watchCol('tarefas'); watchCol('livros'); watchCol('diario'); watchCol('diarioMes'); watchCol('compras'); watchCol('assistir'); watchCol('pessoas'); watchCol('conteudo');
   gsAgenda(3000); setInterval(() => gsAgenda(0), 5*60*1000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden) gsAgenda(800); });
 }
@@ -1543,7 +1596,7 @@ function iaErro(e){
 const orgVazio = () => ({st:'novo', texto:'', imgs:[], res:null, sel:[], feito:[], msg:'', rec:null, ouvindo:false});
 let org = orgVazio();
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const TIPO_ORG = {compromisso:'📅 compromisso', tarefa:'✅ tarefa', marcar_habito:'⭐ marcar hábito', habito_novo:'🌱 hábito novo', riscar_passinho:'✦ riscar passinho', passinho_novo:'➕ passinho novo', meta_nova:'🎯 meta nova', leitura:'📚 leitura'};
+const TIPO_ORG = {compromisso:'📅 compromisso', tarefa:'✅ tarefa', marcar_habito:'⭐ marcar hábito', habito_novo:'🌱 hábito novo', riscar_passinho:'✦ riscar passinho', passinho_novo:'➕ passinho novo', meta_nova:'🎯 meta nova', leitura:'📚 leitura', livro:'📖 livro', assistir:'🍿 quero assistir', compra:'🛒 compras', pessoa:'👥 pessoa', conteudo:'🎬 conteúdo'};
 function abrirOrg(){ if(org.st === 'feito' || org.st === 'lendo') org = orgVazio(); renderOrg(); $('#sheet').hidden = false; setTimeout(() => { const t = $('#org-t'); if(t && org.st === 'novo') t.focus(); }, 60); }
 function orgOnde(it){
   if(it.tipo === 'marcar_habito'){ const h = state.habitos[it.habito_id]; return h ? `hábito: ${h.titulo}` : 'não achei esse hábito'; }
@@ -1553,6 +1606,7 @@ function orgOnde(it){
     return `meta: ${m.titulo}${k ? ' · ' + k.titulo : ''}${it.tipo === 'riscar_passinho' && p ? ' · ' + p.titulo : ''}`;
   }
   if(it.tipo === 'leitura'){ const l = state.livros[it.livro_id]; return l ? `livro: ${l.titulo} (tá em ${pctLiv(l)}%)` : 'não achei esse livro'; }
+  if(it.tipo === 'pessoa'){ const p = (it.pessoa_id && state.pessoas[it.pessoa_id]) || pessoaAcha(it.titulo); return p ? `já tem ficha: ${p.nome}${p.onde ? ' (' + p.onde + ')' : ''} · vai ganhar uma lembrança nova` : 'pessoa nova'; }
   return '';
 }
 function orgCard(it, i){
@@ -1562,8 +1616,12 @@ function orgCard(it, i){
   let campos = '';
   if(it.tipo === 'compromisso') campos = `<div class="org-row"><input class="field" type="date" ${f('data')} value="${esc(it.data)}" aria-label="Dia"><input class="field" type="time" ${f('hora')} value="${esc(it.hora)}" aria-label="Horário"><input class="field" type="time" ${f('hora_fim')} value="${esc(it.hora_fim)}" aria-label="Até"></div>`;
   else if(['tarefa','marcar_habito','meta_nova'].includes(it.tipo)) campos = `<div class="org-row"><label class="org-mini">${it.tipo==='tarefa'?'prazo':it.tipo==='meta_nova'?'data limite':'dia'}<input class="field" type="date" ${f('data')} value="${esc(it.data)}"></label></div>`;
+  else if(it.tipo === 'livro') campos = `<div class="org-row"><select class="field" ${f('livro_status')} aria-label="Status"><option value="quero" ${it.livro_status!=='lendo'?'selected':''}>quero ler</option><option value="lendo" ${it.livro_status==='lendo'?'selected':''}>comecei a ler</option></select></div>`;
+  else if(it.tipo === 'assistir') campos = `<div class="org-row"><select class="field" ${f('assistir_tipo')} aria-label="Série ou filme"><option value="serie" ${it.assistir_tipo!=='filme'?'selected':''}>série</option><option value="filme" ${it.assistir_tipo==='filme'?'selected':''}>filme</option></select></div>`;
+  else if(it.tipo === 'pessoa') campos = `<input class="field" ${f('local')} value="${esc(it.local)}" maxlength="120" placeholder="de onde conhece" aria-label="De onde conhece"><textarea class="field" ${f('descricao')} rows="2" maxlength="500" aria-label="Lembrança">${esc(it.descricao)}</textarea>`;
+  else if(it.tipo === 'conteudo') campos = `<div class="org-row"><select class="field" ${f('rede')} aria-label="Rede"><option value="">rede…</option>${Object.entries(REDES).map(([k,n]) => `<option value="${k}" ${it.rede===k?'selected':''}>${n}</option>`).join('')}</select><input class="field" type="date" ${f('data')} value="${esc(it.data)}" aria-label="Data pra postar"></div>`;
   else if(it.tipo === 'leitura') campos = `<div class="org-row"><label class="org-mini">tô em<input class="field" type="number" min="0" max="100" inputmode="numeric" ${f('pct')} value="${it.pct >= 0 ? it.pct : ''}">%</label></div>`;
-  const onde = orgOnde(it), extra = [it.tipo === 'compromisso' && it.local, it.descricao].filter(Boolean).join(' · ');
+  const onde = orgOnde(it), extra = ['pessoa','conteudo'].includes(it.tipo) ? (it.tipo === 'conteudo' ? it.descricao : '') : [it.tipo === 'compromisso' && it.local, it.descricao].filter(Boolean).join(' · ');
   return `<div class="org-card ${on ? '' : 'off'}"><label class="org-chk"><input type="checkbox" data-org-sel="${i}" ${on ? 'checked' : ''}><span class="tag">${TIPO_ORG[it.tipo] || it.tipo}</span></label>
     ${it.tipo === 'riscar_passinho' || it.tipo === 'leitura' || it.tipo === 'marcar_habito' ? `<b class="org-t">${esc(it.titulo)}</b>` : titulo}
     ${onde ? `<small class="org-onde">${esc(onde)}</small>` : ''}${extra ? `<small class="org-onde">${esc(extra)}</small>` : ''}
@@ -1572,7 +1630,7 @@ function orgCard(it, i){
 function renderOrg(){
   const s = $('#sheet'); let corpo = '';
   if(org.st === 'novo'){
-    corpo = `<p class="hint" style="margin:0 0 10px">cola um recado, manda uma foto ou print, ou fala. eu sugiro o que entra no app e você confirma antes ✦</p>
+    corpo = `<p class="hint" style="margin:0 0 10px">cola um recado, manda uma foto ou print, ou fala. eu separo compromisso, tarefa, livro, série, compras, pessoas, conteúdo e hábito, e você confirma antes ✦</p>
       <textarea class="field org-txt" id="org-t" data-org-txt rows="5" maxlength="20000" placeholder="ex: festa junina da escola sexta 15h, levar prato doce">${esc(org.texto)}</textarea>
       ${org.imgs.length ? `<div class="org-imgs">${org.imgs.map((im,i) => `<span><img src="${im.url}" alt="imagem ${i+1}"><button type="button" data-act="orgTiraImg" data-i="${i}" aria-label="Tirar imagem ${i+1}">×</button></span>`).join('')}</div>` : ''}
       <div class="org-acoes"><button type="button" class="btn ghost" data-act="orgFoto">📷 foto ou print</button>
@@ -1586,7 +1644,7 @@ function renderOrg(){
   } else if(org.st === 'sugestoes'){
     const its = org.res.itens || [], n = its.filter((_,i) => org.sel[i] !== false).length;
     corpo = `${org.res.resposta ? `<p class="org-resp">${esc(org.res.resposta)}</p>` : ''}
-      ${(org.res.duvidas||[]).length ? `<div class="org-duv">${org.res.duvidas.map(q => `<p>🤔 ${esc(q)}</p>`).join('')}</div>` : ''}
+      ${(org.res.duvidas||[]).length ? `<div class="org-duv">${org.res.duvidas.map(q => `<p>🤔 ${esc(q)}</p>`).join('')}<textarea class="field" id="org-resp-t" rows="2" maxlength="2000" placeholder="responde aqui (ex: às 15h) e eu refaço as sugestões"></textarea><div class="lrow"><button type="button" class="btn" data-act="orgResponder">responder</button><span class="hint">ou corrige direto nos cartões abaixo</span></div></div>` : ''}
       ${its.length ? `<p class="hint" style="margin:0 0 8px">confere, edita o que precisar e desmarca o que não quiser. nada entra sem você confirmar.</p><div class="org-lista">${its.map(orgCard).join('')}</div>` : '<div class="empty"><b>nada pra registrar</b>não achei nada pra colocar no app nesse recado.</div>'}
       <div class="actions">${its.length ? `<button type="button" class="btn red" data-act="orgConfirmar" ${n ? '' : 'disabled'}>confirmar${n ? ` (${n})` : ''}</button>` : ''}<button type="button" class="btn ghost" data-act="orgVoltar">voltar</button></div>`;
   } else if(org.st === 'feito'){
@@ -1645,6 +1703,7 @@ function orgContexto(){
     metas: metasArr().filter(m => !m.concluidaEm).slice(0, 30).map(m => ({id:m.id, titulo:m.titulo, marcos: m.marcos.slice(0, 12).map(k => ({id:k.id, titulo:k.titulo, passos: k.passos.slice(0, 25).map(p => ({id:p.id, titulo:p.titulo, feito:!!p.feito}))}))})),
     livros: livArr().filter(l => l.status === 'lendo').map(l => ({id:l.id, titulo:l.titulo, pct:pctLiv(l)})),
     tarefas: tarArr().filter(t => !t.feita).slice(0, 40).map(t => ({titulo:t.titulo, data:t.data || ''})),
+    pessoas: pessCtx(),
   };
 }
 async function orgEnviar(){
@@ -1712,6 +1771,30 @@ function orgAplica(it){
       const id = uid('m'); state.metas[id] = {id, titulo: it.titulo.trim().slice(0,120), porque: String(it.descricao || '').slice(0,200), horizonte: H[it.horizonte] ? it.horizonte : 'curto', area: area || 'eu', prazo: dataOk(it.data) ? it.data : '', criadoEm: new Date().toISOString(), marcos: []};
       saveMeta(id); return {ok:true, msg:'meta criada · abre ela na aba metas pra quebrar em passinhos'};
     }
+    case 'livro': {
+      if(!it.titulo.trim()) return {ok:false, msg:'livro sem nome'};
+      const st = it.livro_status === 'lendo' ? 'lendo' : 'quero';
+      const ja = livArr().find(l => normTxt(l.titulo).trim() === normTxt(it.titulo).trim());
+      if(ja){ if(st === 'lendo' && ja.status === 'quero') statusLiv(ja.id, 'lendo'); return {ok:true, msg: st === 'lendo' && ja.status !== 'lendo' ? 'já tava na estante, agora em "lendo"' : 'já tava na estante ✦'}; }
+      addLiv(it.titulo, it.descricao || '', 0, st, ''); return {ok:true, msg: st === 'lendo' ? 'na estante, em "lendo agora"' : 'na estante, em "quero ler"'};
+    }
+    case 'assistir':
+      if(!it.titulo.trim()) return {ok:false, msg:'sem nome'};
+      listaAdd('assistir', it.titulo, it.assistir_tipo); return {ok:true, msg:`na lista "quero assistir" · ${it.assistir_tipo === 'filme' ? 'filme' : 'série'}`};
+    case 'compra':
+      if(!it.titulo.trim()) return {ok:false, msg:'sem nome'};
+      listaAdd('compras', it.titulo); return {ok:true, msg:'na lista de compras'};
+    case 'pessoa': {
+      const texto = String(it.descricao || '').trim(); if(!it.titulo.trim()) return {ok:false, msg:'faltou o nome da pessoa'};
+      let pid = it.pessoa_id && state.pessoas[it.pessoa_id] ? it.pessoa_id : null; const nova = !pid && !pessoaAcha(it.titulo);
+      pid = pid || pessoaAdd(it.titulo, it.local);
+      if(it.local && !state.pessoas[pid].onde){ const p = clone(state.pessoas[pid]); p.onde = String(it.local).slice(0,120); state.pessoas[pid] = p; saveDoc('pessoas', pid); }
+      if(texto) lembrancaAdd(pid, texto, dk());
+      return {ok:true, msg: `${nova ? 'ficha nova' : 'ficha atualizada'}${texto ? ' · lembrança guardada' : ''}`};
+    }
+    case 'conteudo':
+      if(!contAdd({titulo: it.titulo, rede: it.rede, data: it.data, roteiro: it.descricao})) return {ok:false, msg:'sem título'};
+      return {ok:true, msg:`ideia em "criação de conteúdo"${REDES[it.rede] ? ' · ' + REDES[it.rede] : ''}${dataOk(it.data) ? ' · postar ' + fmtD(it.data) : ''}`};
     case 'leitura': {
       const l = state.livros[it.livro_id]; if(!l) return {ok:false, msg:'não achei esse livro'};
       const pct = parseInt(it.pct); if(isNaN(pct) || pct < 0 || pct > 100) return {ok:false, msg:'faltou a porcentagem'};
@@ -1775,12 +1858,179 @@ document.addEventListener('input', e => {
   if(t.matches && t.matches('[data-dr]')){ const d = rascunho(diaDiario()); d.r[+t.dataset.dr] = t.value; guardaRascunho();
     const b = document.querySelector('[data-act="salvarDiario"]'); if(b && b.disabled){ b.disabled = false; b.textContent = 'salvar mudanças'; } return; }
   if(t.matches && t.matches('[data-org-txt]')){ org.texto = t.value; return; }
+  if(t.matches && t.matches('[data-pbusca]')){ ui.pBusca = t.value; clearTimeout(ui.pbT); ui.pbT = setTimeout(render, 200); return; }
   if(t.matches && t.matches('[data-org-f]')){ const [i, campo] = t.dataset.orgF.split(':'); const it = org.res && org.res.itens[+i]; if(it) it[campo] = campo === 'pct' ? (t.value === '' ? -1 : +t.value) : t.value; }
 });
 document.addEventListener('change', e => {
   const t = e.target;
   if(t.matches && t.matches('[data-org-sel]')){ org.sel[+t.dataset.orgSel] = t.checked; renderOrg(); }
 });
+
+/* ================= NOTA RÁPIDA (usa a caixa "organizar" com o Claude) ================= */
+function vNotaRapida(){
+  return `<form class="nota-rap" data-form="notaRap" aria-label="Nota rápida">
+    <div class="nr-top"><b>✍️ nota rápida</b><small>escreve ou fala do jeito que vier, eu separo e coloco cada coisa no lugar</small></div>
+    <textarea class="field" id="nr-t" rows="2" maxlength="20000" placeholder="ex: dentista quinta 15h, comprar leite e fralda, a Carol disse que vai pra Bahia em janeiro…"></textarea>
+    <div class="nr-acoes">${SR ? `<button type="button" class="btn ghost ${nr.ouvindo ? 'ouvindo' : ''}" data-act="nrFalar">${nr.ouvindo ? '⏹ parar' : '🎙️ falar'}</button>` : ''}<button type="submit" class="btn red">mandar ${STAR}</button></div>
+  </form>`;
+}
+const nr = {rec:null, ouvindo:false};
+function nrFalar(){
+  if(!SR) return; if(nr.rec){ try{ nr.rec.stop(); }catch(_){} return; }
+  const el = $('#nr-t'), base = el && el.value ? el.value.replace(/\s*$/, ' ') : '';
+  const rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = true; let final = '';
+  rec.onresult = ev => { let inter = ''; for(let i = ev.resultIndex; i < ev.results.length; i++){ const r = ev.results[i]; if(r.isFinal) final += r[0].transcript + ' '; else inter += r[0].transcript; }
+    const t = $('#nr-t'); if(t) t.value = (base + final + inter).trimStart(); };
+  rec.onerror = ev => toast(ev.error === 'not-allowed' ? 'o microfone tá bloqueado. dita pelo 🎙️ do teclado ✦' : 'não consegui ouvir. tenta de novo ✦');
+  rec.onend = () => { nr.rec = null; nr.ouvindo = false; render(); };
+  try{ rec.start(); nr.rec = rec; nr.ouvindo = true; render(); }catch(e){ toast('não consegui ligar o microfone. dita pelo 🎙️ do teclado ✦'); }
+}
+function notaRapida(){
+  const el = $('#nr-t'), v = el ? el.value.trim() : ''; if(nr.rec){ try{ nr.rec.stop(); }catch(_){} }
+  if(!v){ toast('escreve ou fala alguma coisa primeiro ✦'); return; }
+  el.value = ''; org = orgVazio(); org.texto = v; abrirOrg(); orgEnviar();
+}
+function orgResponder(){
+  const el = $('#org-resp-t'), v = el ? el.value.trim() : ''; if(!v) return;
+  const pergs = (org.res && org.res.duvidas || []).join(' / ');
+  org.texto = `${org.texto}\n\nRespostas às suas dúvidas (${pergs}): ${v}`; orgEnviar();
+}
+
+/* ================= LISTAS: compras e quero assistir (só no app) ================= */
+const LISTAS = {
+  compras: {nome:'compras', ic:'🛒', feito:'comprado', ph:'ex: leite', vazio:'nada pra comprar ✦'},
+  assistir: {nome:'quero assistir', ic:'🍿', feito:'assistido', ph:'ex: Ripley', vazio:'a lista tá vazia. anota a próxima série ou filme ✦'},
+};
+const listaArr = col => Object.values(state[col] || {}).filter(x => x && x.titulo);
+function listaAdd(col, titulo, tipo){
+  titulo = String(titulo || '').trim(); if(!titulo) return null; const id = uid(col === 'compras' ? 'c' : 'a');
+  state[col][id] = {id, titulo: titulo.slice(0,140), feito:false, criadoEm: new Date().toISOString(), ...(col === 'assistir' ? {tipo: ['serie','filme'].includes(tipo) ? tipo : 'serie'} : {})};
+  saveDoc(col, id); return id;
+}
+function listaToggle(col, id){ const x = clone(state[col][id]); if(!x) return; x.feito = !x.feito; if(x.feito) x.feitoEm = dk(); else delete x.feitoEm; state[col][id] = x; saveDoc(col, id); render(); if(x.feito) toast(`${LISTAS[col].feito} ✦`); }
+function listaDel(col, id){ const c = state[col][id]; if(!c) return; delete state[col][id]; saveDoc(col, id); render(); toast(`"${esc(c.titulo)}" apagado.`, {undo: () => { state[col][id] = c; saveDoc(col, id); render(); }}); }
+function vLista(col){
+  const L = LISTAS[col], xs = listaArr(col), pend = xs.filter(x => !x.feito).sort((a,b) => String(a.criadoEm).localeCompare(String(b.criadoEm)));
+  const feitos = xs.filter(x => x.feito).sort((a,b) => String(b.feitoEm||'').localeCompare(String(a.feitoEm||'')));
+  const row = x => `<li class="step ${x.feito ? 'done' : ''}"><button class="chk" data-act="listaToggle" data-col="${col}" data-id="${esc(x.id)}" aria-pressed="${!!x.feito}" aria-label="${x.feito ? 'Desmarcar' : 'Marcar como ' + L.feito}: ${esc(x.titulo)}">${STAR}</button>
+    <div class="txt"><b>${esc(x.titulo)}</b>${col === 'assistir' ? `<small><span class="tag">${x.tipo === 'filme' ? '🎬 filme' : '📺 série'}</span>${x.feito && x.feitoEm ? ` <span class="tag num">${L.feito} ${fmtD(x.feitoEm)}</span>` : ''}</small>` : x.feito && x.feitoEm ? `<small><span class="tag num">${L.feito} ${fmtD(x.feitoEm)}</span></small>` : ''}</div>
+    <button class="x" data-act="listaDel" data-col="${col}" data-id="${esc(x.id)}" aria-label="Apagar ${esc(x.titulo)}">×</button></li>`;
+  const ver = ui['verFeitos_' + col];
+  return `<section><div class="sec-h"><div><h2>${L.ic} ${L.nome}</h2><p class="hint">fica só aqui no app ✦</p></div><span class="hint num">${pend.length} na lista</span></div>
+    <form class="form-row addf" data-form="lista" data-col="${col}" style="margin:0 0 10px"><input class="field" id="li-${col}" maxlength="140" placeholder="${L.ph}">${col === 'assistir' ? `<select class="field" id="li-tipo" aria-label="Série ou filme"><option value="serie">série</option><option value="filme">filme</option></select>` : ''}<button class="btn" type="submit">+ adicionar</button></form>
+    ${pend.length ? `<ul class="steps">${pend.map(row).join('')}</ul>` : `<div class="empty">${L.vazio}</div>`}
+    ${feitos.length ? `<div style="margin-top:12px"><button class="chip" data-act="verFeitosLista" data-col="${col}" aria-expanded="${!!ver}">${ver ? 'esconder' : `ver ${feitos.length} ${L.feito}${feitos.length===1?'':'s'}`}</button></div>${ver ? `<ul class="steps" style="margin-top:8px">${feitos.slice(0,80).map(row).join('')}</ul>` : ''}` : ''}
+  </section>`;
+}
+
+/* ================= CRIAÇÃO DE CONTEÚDO ================= */
+const ETAPAS = [['ideia','💡 ideia'],['gravar','🎥 gravar'],['editar','✂️ editar'],['postado','✅ postado']];
+const REDES = {instagram:'Instagram', reels:'Reels', stories:'Stories', tiktok:'TikTok', threads:'Threads', whatsapp:'WhatsApp', linkedin:'LinkedIn', youtube:'YouTube'};
+const PTS_POST = 3;
+const contArr = () => Object.values(state.conteudo || {}).filter(x => x && x.titulo);
+const etapaIdx = e => Math.max(0, ETAPAS.findIndex(x => x[0] === e));
+function contAdd(o){
+  const t = String(o.titulo || '').trim(); if(!t) return null; const id = uid('p');
+  state.conteudo[id] = {id, titulo: t.slice(0,160), rede: REDES[o.rede] ? o.rede : '', data: /^\d{4}-\d{2}-\d{2}$/.test(o.data||'') ? o.data : '', etapa:'ideia', roteiro: String(o.roteiro||'').slice(0,8000), criadoEm: new Date().toISOString()};
+  saveDoc('conteudo', id); return id;
+}
+function contMover(id, d){
+  const x = clone(state.conteudo[id]); if(!x) return; const i = etapaIdx(x.etapa), j = Math.max(0, Math.min(3, i + d)); if(i === j) return;
+  const g = clone(state.geral || defGeral()); let ganhou = 0;
+  x.etapa = ETAPAS[j][0];
+  if(x.etapa === 'postado' && !x.pts){ x.pts = PTS_POST; x.postadoEm = dk(); ganhou = PTS_POST; addStars(g, PTS_POST); histAdd(g, dk(), 1); }
+  if(i === 3 && x.pts){ addStars(g, -x.pts); histAdd(g, x.postadoEm || dk(), -1); delete x.pts; delete x.postadoEm; }
+  state.conteudo[id] = x; saveDoc('conteudo', id); if(ganhou || i === 3){ state.geral = g; saveGeral(); }
+  if(ganhou){ celebrate(1, false); render(); bump(); toast(`postado! ${pick(['que orgulho 💃','conteúdo no ar ✦','mais um pro portfólio 🥹'])} · +${ganhou} ${STAR}`, {big:true}); }
+  else { render(); toast(`foi pra "${ETAPAS[j][1]}"`); }
+}
+function contSalvar(id){
+  const x = clone(state.conteudo[id]); if(!x) return; const v = s => (document.getElementById(s + id) || {}).value;
+  const t = String(v('ce-t') || '').trim(); if(t) x.titulo = t.slice(0,160);
+  const r = v('ce-r'); x.rede = REDES[r] ? r : ''; const d = v('ce-d'); x.data = /^\d{4}-\d{2}-\d{2}$/.test(d||'') ? d : '';
+  x.roteiro = String(v('ce-x') || '').slice(0,8000);
+  state.conteudo[id] = x; saveDoc('conteudo', id); ui.contAberto = null; render(); toast('salvo ✦');
+}
+function contDel(id){ const c = state.conteudo[id]; if(!c) return; delete state.conteudo[id]; saveDoc('conteudo', id); ui.contAberto = null; render(); toast('conteúdo apagado.', {undo: () => { state.conteudo[id] = c; saveDoc('conteudo', id); render(); }}); }
+function vConteudo(){
+  const xs = contArr(), hoje = dk(), filtro = ui.contEtapa || 'todos';
+  const conta = e => xs.filter(x => (x.etapa||'ideia') === e).length;
+  const atrasados = xs.filter(x => x.etapa !== 'postado' && x.data && x.data < hoje).length;
+  let lista = filtro === 'todos' ? xs.filter(x => x.etapa !== 'postado') : xs.filter(x => (x.etapa||'ideia') === filtro);
+  lista = lista.sort((a,b) => (a.data||'9999').localeCompare(b.data||'9999') || String(a.criadoEm).localeCompare(String(b.criadoEm)));
+  if(filtro === 'postado') lista = lista.reverse();
+  const card = x => {
+    const i = etapaIdx(x.etapa), atras = x.etapa !== 'postado' && x.data && x.data < hoje, aberto = ui.contAberto === x.id, id = esc(x.id);
+    return `<article class="cont ${atras ? 'atras' : ''}">
+      <div class="cont-top"><button class="cont-t" data-act="contAbrir" data-id="${id}" aria-expanded="${aberto}"><b>${esc(x.titulo)}</b>
+        <small>${x.rede ? `<span class="tag">${esc(REDES[x.rede])}</span>` : ''}<span class="tag">${ETAPAS[i][1]}</span>${x.data ? (atras ? `<span class="tag late">atrasado · ${fmtD(x.data)}</span>` : `<span class="tag num">${x.etapa === 'postado' ? 'postar' : 'postar'} ${fmtD(x.data)}</span>`) : ''}</small></button></div>
+      <div class="cont-acoes">${i > 0 ? `<button class="chip" data-act="contMover" data-id="${id}" data-d="-1" aria-label="Voltar etapa">‹</button>` : ''}${i < 3 ? `<button class="btn ${i === 2 ? 'red' : ''}" data-act="contMover" data-id="${id}" data-d="1">${i === 2 ? `postei! +${PTS_POST} ${STAR}` : `→ ${ETAPAS[i+1][1]}`}</button>` : `<span class="hint">postado ${x.postadoEm ? fmtD(x.postadoEm) : ''} ✦</span>`}</div>
+      ${aberto ? `<div class="cont-ed">
+        <label class="lab">título<input class="field" id="ce-t${id}" maxlength="160" value="${esc(x.titulo)}"></label>
+        <div class="form-row"><label class="lab" style="flex:1 1 140px">rede<select class="field" id="ce-r${id}"><option value="">escolher…</option>${Object.entries(REDES).map(([k,n]) => `<option value="${k}" ${x.rede===k?'selected':''}>${n}</option>`).join('')}</select></label>
+        <label class="lab" style="flex:1 1 140px">data pra postar<input class="field" type="date" id="ce-d${id}" value="${esc(x.data||'')}"></label></div>
+        <label class="lab">roteiro, legenda ou referência<textarea class="field" id="ce-x${id}" rows="5" maxlength="8000" placeholder="ganchos, falas, legenda, link de referência…">${esc(x.roteiro||'')}</textarea></label>
+        <div class="lrow"><button class="btn" data-act="contSalvar" data-id="${id}">salvar</button><button class="btn ghost" data-act="contAbrir" data-id="${id}">fechar</button><button class="btn ghost" data-act="contDel" data-id="${id}">apagar</button></div></div>`
+      : x.roteiro ? `<p class="cont-rot">${esc(x.roteiro.slice(0,140))}${x.roteiro.length > 140 ? '…' : ''}</p>` : ''}
+    </article>`;
+  };
+  return `<section><div class="sec-h"><div><h2>🎬 criação de conteúdo</h2><p class="hint">ideia → gravar → editar → postado. postar vale +${PTS_POST} ${STAR}.</p></div>${atrasados ? `<span class="tag late">${atrasados} atrasado${atrasados===1?'':'s'}</span>` : ''}</div>
+    <div class="etapas">${[['todos','em andamento', xs.filter(x => x.etapa !== 'postado').length], ...ETAPAS.map(([k,n]) => [k, n, conta(k)])].map(([k,n,c]) => `<button class="etapa" data-act="contEtapa" data-e="${k}" aria-pressed="${filtro===k}"><b class="num">${c}</b><small>${n}</small></button>`).join('')}</div>
+    <form class="form-row addf" data-form="cont" style="margin:10px 0"><input class="field" id="cf-t" maxlength="160" placeholder="nova ideia, ex: reels da rotina da manhã" style="flex:1 1 100%"><select class="field" id="cf-r" aria-label="Rede"><option value="">rede…</option>${Object.entries(REDES).map(([k,n]) => `<option value="${k}">${n}</option>`).join('')}</select><input class="field" type="date" id="cf-d" aria-label="Data pra postar"><button class="btn" type="submit">+ ideia</button></form>
+    ${lista.length ? `<div class="conts">${lista.map(card).join('')}</div>` : `<div class="empty">${filtro === 'todos' ? 'nenhum conteúdo em andamento. anota a próxima ideia ✦' : 'nada nessa etapa.'}</div>`}
+  </section>`;
+}
+
+/* ================= PESSOAS ================= */
+const pessArr = () => Object.values(state.pessoas || {}).filter(x => x && x.nome).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+function pessoaAcha(nome){ const n = normTxt(nome).trim(); return pessArr().find(p => normTxt(p.nome).trim() === n) || null; }
+function pessoaAdd(nome, onde){
+  nome = String(nome || '').trim(); if(!nome) return null; const ja = pessoaAcha(nome); if(ja) return ja.id;
+  const id = uid('pe'); state.pessoas[id] = {id, nome: nome.slice(0,80), onde: String(onde||'').trim().slice(0,120), lembrancas:[], criadoEm: new Date().toISOString()};
+  saveDoc('pessoas', id); return id;
+}
+function lembrancaAdd(pid, texto, dia){
+  const p = clone(state.pessoas[pid]); texto = String(texto || '').trim(); if(!p || !texto) return false;
+  p.lembrancas = [...(p.lembrancas || []), {id: uid('lb'), texto: texto.slice(0,500), dia: /^\d{4}-\d{2}-\d{2}$/.test(dia||'') ? dia : dk()}];
+  state.pessoas[pid] = p; saveDoc('pessoas', pid); return true;
+}
+function lembrancaDel(pid, lid){ const p = clone(state.pessoas[pid]); if(!p) return; p.lembrancas = (p.lembrancas||[]).filter(l => l.id !== lid); state.pessoas[pid] = p; saveDoc('pessoas', pid); render(); }
+function pessoaSalvar(pid){ const p = clone(state.pessoas[pid]); if(!p) return; const n = ($('#pe-n'+pid)||{}).value, o = ($('#pe-o'+pid)||{}).value; if(n && n.trim()) p.nome = n.trim().slice(0,80); p.onde = String(o||'').trim().slice(0,120); state.pessoas[pid] = p; saveDoc('pessoas', pid); ui.pEdit = null; render(); toast('salvo ✦'); }
+function pessoaDel(pid){ const c = state.pessoas[pid]; if(!c) return; delete state.pessoas[pid]; saveDoc('pessoas', pid); ui.pAberta = null; ui.pConf = null; render(); toast(`${esc(c.nome)} saiu da lista.`, {undo: () => { state.pessoas[pid] = c; saveDoc('pessoas', pid); render(); }}); }
+const pessCtx = () => pessArr().map(p => ({id:p.id, nome:p.nome, onde:p.onde||'', lembrancas:(p.lembrancas||[]).slice(-20).map(l => ({texto:l.texto, dia:l.dia}))}));
+async function pessoaPergunta(){
+  const el = $('#pq-t'), q = el ? el.value.trim() : ''; if(!q) return;
+  ui.pResp = {st:'lendo', q}; render();
+  try{ const r = await ia('pergunta', {pergunta: q, contexto: {hoje: dk(), pessoas: pessCtx()}}); ui.pResp = {st:'ok', q, txt: r.resposta || '', ids: r.pessoas_ids || []}; }
+  catch(e){ ui.pResp = {st:'erro', q, txt: iaErro(e)}; }
+  render();
+}
+function vPessoas(){
+  const busca = normTxt(ui.pBusca || '').trim(), todas = pessArr();
+  const casa = p => !busca || normTxt([p.nome, p.onde, ...(p.lembrancas||[]).map(l => l.texto)].join(' ')).includes(busca);
+  const ps = todas.filter(casa), R = ui.pResp;
+  const card = p => {
+    const aberta = ui.pAberta === p.id || ps.length === 1, id = esc(p.id), ls = [...(p.lembrancas||[])].sort((a,b) => String(b.dia).localeCompare(String(a.dia)));
+    return `<article class="pessoa ${aberta ? 'aberta' : ''}">
+      <button class="pessoa-top" data-act="pAbrir" data-id="${id}" aria-expanded="${aberta}"><span class="pessoa-av" aria-hidden="true">${esc(p.nome.slice(0,1).toUpperCase())}</span><span><b>${esc(p.nome)}</b><small>${p.onde ? esc(p.onde) + ' · ' : ''}${ls.length} lembrança${ls.length===1?'':'s'}</small></span></button>
+      ${!aberta && ls[0] ? `<p class="pessoa-ult">“${esc(ls[0].texto)}” <small class="num">${fmtD(ls[0].dia)}</small></p>` : ''}
+      ${aberta ? `<div class="pessoa-in">
+        ${ui.pEdit === p.id ? `<div class="form-row"><label class="lab" style="flex:1 1 140px">nome<input class="field" id="pe-n${id}" maxlength="80" value="${esc(p.nome)}"></label><label class="lab" style="flex:1 1 160px">de onde conheço<input class="field" id="pe-o${id}" maxlength="120" value="${esc(p.onde||'')}"></label></div>
+          <div class="lrow"><button class="btn" data-act="pSalvar" data-id="${id}">salvar</button><button class="btn ghost" data-act="pEdit" data-id="">cancelar</button></div>` : ''}
+        ${ls.length ? `<ul class="lembs">${ls.map(l => `<li><span><small class="num">${fmtD(l.dia)}</small>${esc(l.texto)}</span><button class="x" data-act="lDel" data-id="${id}" data-l="${esc(l.id)}" aria-label="Apagar lembrança">×</button></li>`).join('')}</ul>` : '<p class="hint">nenhuma lembrança ainda.</p>'}
+        <form class="form-row addf" data-form="lemb" data-id="${id}"><input class="field" id="lb-t${id}" maxlength="500" placeholder="o que ela contou? ex: filha Alice, 2 anos" style="flex:1 1 100%"><input class="field" type="date" id="lb-d${id}" value="${dk()}" aria-label="Quando"><button class="btn" type="submit">+ lembrança</button></form>
+        <div class="lrow">${ui.pEdit === p.id ? '' : `<button class="btn ghost" data-act="pEdit" data-id="${id}">✎ editar nome/onde</button>`}${ui.pConf === p.id ? `<button class="btn red" data-act="pDel" data-id="${id}">apagar mesmo</button><button class="btn ghost" data-act="pConf" data-id="">não</button>` : `<button class="btn ghost" data-act="pConf" data-id="${id}">apagar pessoa</button>`}</div>
+      </div>` : ''}
+    </article>`;
+  };
+  return `<section class="hello"><h1>pessoas 👥</h1><p>pra lembrar do que cada pessoa te contou e puxar assunto quando reencontrar ✦</p></section>
+    <form class="pq" data-form="pq"><input class="field" id="pq-t" maxlength="500" placeholder="pergunta pro Claude: o que eu sei da Carol?"><button class="btn ai" type="submit" ${R && R.st === 'lendo' ? 'disabled' : ''}>${STAR} perguntar</button></form>
+    ${R ? `<div class="ia-mes pq-resp">${R.st === 'lendo' ? `<p>${STAR} lembrando…</p>` : `<p class="hint">${esc(R.q)}</p><p>${esc(R.txt)}</p><button class="chip" data-act="pRespFechar">ok</button>`}</div>` : ''}
+    <div class="pbusca"><input class="field" id="pb-t" data-pbusca type="search" placeholder="🔎 buscar por nome, lugar ou assunto" value="${esc(ui.pBusca||'')}"></div>
+    ${ps.length ? `<div class="pessoas">${ps.map(card).join('')}</div>` : `<div class="empty">${todas.length ? 'ninguém com isso. tenta outra palavra ✦' : '<b>nenhuma pessoa ainda</b>anota alguém aqui embaixo, ou manda pela nota rápida: "a Carol da escola disse que…"'}</div>`}
+    <section><div class="sec-h"><h2>nova pessoa</h2></div>
+      <form class="form-row addf" data-form="pessoa"><input class="field" id="pn-n" maxlength="80" placeholder="nome"><input class="field" id="pn-o" maxlength="120" placeholder="de onde conheço (ex: escola da filha)"><button class="btn" type="submit">+ pessoa</button></form></section>`;
+}
 
 /* ---------- render ---------- */
 function render(){
@@ -1799,7 +2049,7 @@ function render(){
     if(state.mode==='local') html += `<div class="banner">modo de teste: isso fica salvo só neste navegador. abrindo pelo claude.ai, fica salvo de verdade.</div>`;
     if(state.slow) html += `<div class="banner">a conexão tá lenta, pode ser que algo esteja desatualizado.</div>`;
     if(ui.tab === 'vitorias'){ ui.tab = 'pote'; ui.premio = 'vit'; }
-    html += ({hoje:vHoje, rotina:vRotina, diario:vDiario, leituras:vLeituras, metas:vMetas, pote:vPremios}[ui.tab] || vHoje)();
+    html += ({hoje:vHoje, rotina:vRotina, diario:vDiario, pessoas:vPessoas, leituras:vLeituras, metas:vMetas, pote:vPremios}[ui.tab] || vHoje)();
     v.innerHTML = html;
   }
   Object.entries(keep).forEach(([id,val]) => { const el = document.getElementById(id); if(el) el.value = val; });
@@ -1833,7 +2083,13 @@ function tarRow(t){
   </li>`;
 }
 const areaOpts = sel => Object.entries(AREAS).map(([k,v]) => `<option value="${k}" ${k===sel?'selected':''}>${v.nome}</option>`).join('');
-function vRotina(){ return vDiaADia(); }
+const ROT = [['dia','✦ dia a dia'],['compras','🛒 compras'],['assistir','🍿 assistir'],['conteudo','🎬 conteúdo']];
+function vRotina(){
+  const r = ROT.some(x => x[0] === ui.rot) ? ui.rot : 'dia';
+  const n = {compras: listaArr('compras').filter(x => !x.feito).length, assistir: listaArr('assistir').filter(x => !x.feito).length, conteudo: contArr().filter(x => x.etapa !== 'postado').length};
+  return vNotaRapida() + `<div class="chips rot-chips" role="tablist">${ROT.map(([k,l]) => `<button class="chip" role="tab" data-act="rot" data-r="${k}" aria-pressed="${r===k}">${l}${n[k] ? ` <span class="num">${n[k]}</span>` : ''}</button>`).join('')}</div>`
+    + (r === 'compras' ? vLista('compras') : r === 'assistir' ? vLista('assistir') : r === 'conteudo' ? vConteudo() : vDiaADia());
+}
 function vLeituraHoje(){
   const ls = livArr(), lendo = ls.filter(l=>l.status==='lendo');
   const fila = ls.filter(l=>l.status==='quero').sort((a,b)=>String(a.criadoEm||'').localeCompare(String(b.criadoEm||'')));
@@ -2063,6 +2319,7 @@ function vHoje(){
   const nMetas = Object.keys(state.metas).length;
   return `
   <section class="hello"><h1>oi, isa ${STAR}</h1><p>${feitosHoje ? `hoje você já riscou ${feitosHoje} coisinha${feitosHoje>1?'s':''}. ${feitosHoje>=3?'tá voando 💃':'bora mais um?'}` : esc(frase)}</p></section>
+  ${vNotaRapida()}
   ${vLembreteDiario()}
   ${vAgora()}
   ${vAvisos()}
@@ -2217,6 +2474,24 @@ document.addEventListener('click', e => {
     case 'rot': ui.rot = b.dataset.r; ui.livro = null; render(); break;
     case 'abrirLivro': ui.livro = ui.livro === b.dataset.id ? null : b.dataset.id; render(); break;
     case 'mais10': mais10(b.dataset.id); break;
+    case 'irPessoas': ui.tab = 'pessoas'; render(); topo(); break;
+    case 'nrFalar': nrFalar(); break;
+    case 'orgResponder': orgResponder(); break;
+    case 'listaToggle': listaToggle(b.dataset.col, b.dataset.id); break;
+    case 'listaDel': listaDel(b.dataset.col, b.dataset.id); break;
+    case 'verFeitosLista': ui['verFeitos_' + b.dataset.col] = !ui['verFeitos_' + b.dataset.col]; render(); break;
+    case 'contEtapa': ui.contEtapa = b.dataset.e; ui.contAberto = null; render(); break;
+    case 'contAbrir': ui.contAberto = ui.contAberto === b.dataset.id ? null : b.dataset.id; render(); break;
+    case 'contMover': contMover(b.dataset.id, +b.dataset.d); break;
+    case 'contSalvar': contSalvar(b.dataset.id); break;
+    case 'contDel': contDel(b.dataset.id); break;
+    case 'pAbrir': ui.pAberta = ui.pAberta === b.dataset.id ? null : b.dataset.id; ui.pEdit = null; ui.pConf = null; render(); break;
+    case 'pEdit': ui.pEdit = b.dataset.id || null; render(); break;
+    case 'pSalvar': pessoaSalvar(b.dataset.id); break;
+    case 'pConf': ui.pConf = b.dataset.id || null; render(); break;
+    case 'pDel': pessoaDel(b.dataset.id); break;
+    case 'lDel': lembrancaDel(b.dataset.id, b.dataset.l); break;
+    case 'pRespFechar': ui.pResp = null; render(); break;
     case 'irDiario': ui.tab = 'diario'; ui.diaEdit = null; render(); topo(); break;
     case 'escreverDia': abrirDiaDiario(b.dataset.d); break;
     case 'diaHoje': ui.diaEdit = null; render(); topo(); break;
@@ -2296,6 +2571,12 @@ document.addEventListener('submit', e => {
   if(form==='liv'){ const t=$('#lf-t'), a=$('#lf-a'), p=$('#lf-p'), gn=$('#lf-g'); const tv=t.value, av=a.value, pv=p.value, gv=gn?gn.value:''; t.value=''; a.value=''; p.value=''; if(gn) gn.value=''; ui.busca = null; addLiv(tv, av, pv, $('#lf-s').value, gv); }
   if(form==='hab'){ const t=$('#hf-t'); const v=t.value; t.value=''; addHab(v, $('#hf-a').value, $('#hf-m').value); const n=$('#hf-t'); if(n) n.focus(); }
   if(form==='tar'){ const t=$('#tf-t'), d=$('#tf-d'); const v=t.value, dv=d.value; t.value=''; d.value=''; addTar(v, $('#tf-a').value, dv); const n=$('#tf-t'); if(n) n.focus(); }
+  if(form==='notaRap'){ notaRapida(); }
+  if(form==='lista'){ const col = f.dataset.col, i = document.getElementById('li-' + col), tp = $('#li-tipo'); const v = i ? i.value : ''; if(listaAdd(col, v, tp && tp.value)){ i.value = ''; render(); const n = document.getElementById('li-' + col); if(n) n.focus(); } }
+  if(form==='cont'){ const t = $('#cf-t'); if(contAdd({titulo: t.value, rede: $('#cf-r').value, data: $('#cf-d').value})){ t.value = ''; $('#cf-d').value = ''; render(); toast('ideia anotada ✦'); } }
+  if(form==='pessoa'){ const n = $('#pn-n'), o = $('#pn-o'); const id = pessoaAdd(n.value, o.value); if(id){ n.value = ''; o.value = ''; ui.pAberta = id; ui.pBusca = ''; render(); const lb = document.getElementById('lb-t' + id); if(lb) lb.focus(); } }
+  if(form==='lemb'){ const id = f.dataset.id, t = document.getElementById('lb-t' + id), d = document.getElementById('lb-d' + id); if(lembrancaAdd(id, t.value, d && d.value)){ t.value = ''; render(); toast('lembrança guardada ✦'); } }
+  if(form==='pq'){ pessoaPergunta(); }
   if(form==='rew'){ const t=$('#rw-t'), c=$('#rw-c'); const tv=t.value; t.value=''; addRew(tv,c.value); }
   if(form==='meta'){
     const titulo = $('#f-titulo').value.trim(); if(!titulo) return;
